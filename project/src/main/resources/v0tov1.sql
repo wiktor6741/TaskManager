@@ -74,8 +74,10 @@ UPDATE tasks             SET created_at = strftime('%Y-%m-%dT%H:%M:00', 'now'), 
 
 DROP TABLE IF EXISTS TasksToRoutine;
 
-CREATE TABLE IF NOT EXISTS task_calendar (
-                                             task_id          INTEGER NOT NULL,
+CREATE TABLE IF NOT EXISTS events (
+                                             event_id         INTEGER NOT NULL,
+                                             event_name       TEXT NOT NULL,
+                                             task_id          INTEGER,
                                              start_time       TEXT NOT NULL,
                                              end_time         TEXT NOT NULL,
                                              created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:00', 'now')),
@@ -83,11 +85,25 @@ CREATE TABLE IF NOT EXISTS task_calendar (
     deleted_at       TEXT,
 
 
-    PRIMARY KEY (task_id, start_time),
+    PRIMARY KEY (event_id),
     FOREIGN KEY (task_id) REFERENCES tasks(task_id) ON DELETE CASCADE
 )
 ;
 
+CREATE TABLE IF NOT EXISTS event_routine_conflicts (
+    event_id    INTEGER NOT NULL,
+    routine_id  INTEGER NOT NULL,
+    resolution  TEXT NOT NULL CHECK (resolution IN ('EVENT', 'ROUTINE')),
+    created_at  TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+    updated_at  TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+    deleted_at  TEXT,
+
+    PRIMARY KEY (event_id, routine_id),
+
+    FOREIGN KEY (event_id) REFERENCES events(event_id) ON DELETE CASCADE,
+    FOREIGN KEY (routine_id) REFERENCES routines(routine_id) ON DELETE CASCADE
+)
+;
 
 CREATE TRIGGER trg_categories_updated_at
     AFTER UPDATE ON categories
@@ -121,13 +137,18 @@ BEGIN
     UPDATE tasks SET updated_at = strftime('%Y-%m-%dT%H:%M:00', 'now') WHERE task_id = NEW.task_id;
 END;
 
-CREATE TRIGGER trg_task_calendar_updated_at
-    AFTER UPDATE ON task_calendar
+CREATE TRIGGER trg_events_updated_at
+    AFTER UPDATE ON events
 BEGIN
-    UPDATE task_calendar SET updated_at = strftime('%Y-%m-%dT%H:%M:00', 'now') WHERE task_calendar_id = NEW.task_calendar_id;
+    UPDATE events SET updated_at = strftime('%Y-%m-%dT%H:%M:00', 'now') WHERE event_id = NEW.event_id;
 END;
 
-
+CREATE TRIGGER trg_event_routine_conflicts_at
+    AFTER UPDATE ON event_routine_conflicts
+BEGIN
+    UPDATE event_routine_conflicts SET updated_at = strftime('%Y-%m-%dT%H:%M:00', 'now') WHERE routine_id = NEW.routine_id
+                                                                                         AND event_id = NEW.event_id;
+END;
 
 
 CREATE TRIGGER trg_categories_created_at
@@ -183,14 +204,24 @@ BEGIN
     WHERE task_id = NEW.task_id;
 END;
 
-CREATE TRIGGER trg_task_calendar_created_at
-    AFTER INSERT ON task_calendar
+CREATE TRIGGER trg_events_created_at
+    AFTER INSERT ON events
     WHEN NEW.created_at = '1970-01-01T00:00:00'
 BEGIN
-    UPDATE task_calendar
+    UPDATE events
     SET created_at = strftime('%Y-%m-%dT%H:%M:00', 'now'),
         updated_at = strftime('%Y-%m-%dT%H:%M:00', 'now')
-    WHERE task_calendar_id = NEW.task_calendar_id;
+    WHERE event_id = NEW.event_id;
+END;
+
+CREATE TRIGGER trg_event_routine_conflicts_created_at
+    AFTER INSERT ON event_routine_conflicts
+    WHEN NEW.created_at = '1970-01-01T00:00:00'
+BEGIN
+    UPDATE event_routine_conflicts
+    SET created_at = strftime('%Y-%m-%dT%H:%M:00', 'now'),
+        updated_at = strftime('%Y-%m-%dT%H:%M:00', 'now')
+    WHERE routine_id = NEW.routine_id AND event_id = NEW.event_id;
 END;
 
 PRAGMA user_version = 1;
