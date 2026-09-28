@@ -20,6 +20,7 @@ public class RoutineEditPopupBox extends RoutinePopupBox{
         routine = service.getCurrentViewedRoutine();
         nameTextField.setText(routine.getName());
         weekCountComboBox.setValue(routine.getWeekCount());
+        startDatePicker.setValue(routine.getStartDate());
         deleteButton = new Button("Delete");
         buttonHBox.getChildren().add(1, deleteButton);
         yesButton = new Button("Yes");
@@ -42,6 +43,7 @@ public class RoutineEditPopupBox extends RoutinePopupBox{
         try {
             routineService.editRoutineName(routine, nameTextField.getText());
             routineService.editRoutineWeekCount(routine, weekCountComboBox.getValue());
+            routineService.editRoutineStartDate(routine, startDatePicker.getValue());
             onSave.run();
         } catch (IOException e) {
             errorLabel.setVisible(true);

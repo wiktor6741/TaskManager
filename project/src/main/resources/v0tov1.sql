@@ -18,6 +18,7 @@ ALTER TABLE routines RENAME COLUMN RoutineID TO routine_id;
 ALTER TABLE routines RENAME COLUMN RoutineName TO routine_name;
 ALTER TABLE routines RENAME COLUMN WeekCount TO week_count;
 
+
 ALTER TABLE routine_elements RENAME COLUMN RoutineElementID TO routine_element_id;
 ALTER TABLE routine_elements RENAME COLUMN ElementName TO element_name;
 ALTER TABLE routine_elements RENAME COLUMN Description TO description_tmp;
@@ -50,6 +51,8 @@ ALTER TABLE categories ADD COLUMN deleted_at TEXT DEFAULT NULL;
 ALTER TABLE routines ADD COLUMN created_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00';
 ALTER TABLE routines ADD COLUMN updated_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00';
 ALTER TABLE routines ADD COLUMN deleted_at TEXT DEFAULT NULL;
+ALTER TABLE routines ADD COLUMN start_date TEXT NOT NULL DEFAULT '1970-01-01T00:00:00';
+
 
 ALTER TABLE routine_elements ADD COLUMN created_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00';
 ALTER TABLE routine_elements ADD COLUMN updated_at TEXT NOT NULL DEFAULT '1970-01-01T00:00:00';

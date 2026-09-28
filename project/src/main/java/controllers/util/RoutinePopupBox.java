@@ -1,19 +1,19 @@
 package controllers.util;
 
-import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.TextField;
+import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import model.RoutineService;
+
+import java.time.LocalDate;
 
 public abstract class RoutinePopupBox extends PopupBox{
     protected final TextField nameTextField;
     protected final ComboBox<Integer> weekCountComboBox;
     protected final Button saveButton, cancelButton;
     protected final HBox buttonHBox;
+    protected final DatePicker startDatePicker;
     protected Runnable onCancel;
     protected Label errorLabel;
     public RoutinePopupBox(RoutineService routineService){
@@ -28,6 +28,11 @@ public abstract class RoutinePopupBox extends PopupBox{
         }
         weekCountComboBox.setValue(1);
 
+
+        startDatePicker = new DatePicker();
+        startDatePicker.setValue(LocalDate.now());
+        HBox startDateHBox = new HBox(new Label("Start Date: "), startDatePicker);
+
         saveButton = new Button("Save");
         cancelButton = new Button("Cancel");
         buttonHBox = new HBox(saveButton, cancelButton);
@@ -41,7 +46,7 @@ public abstract class RoutinePopupBox extends PopupBox{
         Region spacer = new Region();
         setVgrow(spacer, Priority.ALWAYS);
 
-        getChildren().addAll(nameHBox, weekCountHBox,spacer, errorLabel, buttonHBox);
+        getChildren().addAll(nameHBox, weekCountHBox, startDateHBox, spacer, errorLabel, buttonHBox);
         setSpacing(10);
 
         cancelButton.setOnMouseClicked(e -> {if (onCancel != null )onCancel.run();});

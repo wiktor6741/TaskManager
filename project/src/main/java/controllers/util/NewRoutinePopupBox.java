@@ -16,7 +16,7 @@ public class NewRoutinePopupBox extends  RoutinePopupBox{
     @Override
     protected void handleSaveButton() {
         try {
-            Routine routine = routineService.createRoutine(nameTextField.getText(), weekCountComboBox.getValue());
+            Routine routine = routineService.createRoutine(nameTextField.getText(), weekCountComboBox.getValue(), startDatePicker.getValue());
             onSave.accept(routine);
         } catch (IOException e) {
             errorLabel.setVisible(true);

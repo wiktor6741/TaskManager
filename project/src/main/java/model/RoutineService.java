@@ -5,6 +5,7 @@ import util.*;
 
 import java.io.IOException;
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 
@@ -23,7 +24,7 @@ public class RoutineService {
         currentViewedWeek = 1;
     }
 
-    public Routine createRoutine(String name, int weekCount) throws IOException {
+    public Routine createRoutine(String name, int weekCount, LocalDate startDate) throws IOException {
         for (Routine routine : routines.values()){
             if (routine.getName().equals(name)) {
                 throw new IOException("Name already exists");
@@ -37,7 +38,7 @@ public class RoutineService {
             throw new IOException("Name cannot be empty");
         }
 
-        Routine routine = new Routine(weekCount, name);
+        Routine routine = new Routine(weekCount, startDate, name);
         routineDAO.addRoutine(routine);
         routines.put(routine.getId(), routine);
         return routine;
@@ -118,6 +119,14 @@ public class RoutineService {
             System.out.println("Weekcount right after update: " + currentViewedWeek);
         }
 
+        routineDAO.updateRoutine(selected);
+    }
+
+    public void editRoutineStartDate(Routine selected, LocalDate startDate){
+        if (!routines.containsValue(selected)){
+            throw new IllegalArgumentException("No such routine in service");
+        }
+        selected.setStartDate(startDate);
         routineDAO.updateRoutine(selected);
     }
 

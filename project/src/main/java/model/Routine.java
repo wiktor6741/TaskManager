@@ -3,6 +3,7 @@ package model;
 import util.*;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,11 +13,14 @@ public class Routine {
     private int id;
     private String name;
     private int weekCount;
-    private Map<RoutineTimeSpec, RoutineElement> routineTimes;
+    private final Map<RoutineTimeSpec, RoutineElement> routineTimes;
+    private LocalDate startDate;
 
-    public Routine(int weekCount, String name){
+
+    public Routine(int weekCount, LocalDate startDate, String name){
         this.weekCount = weekCount;
         this.name = name;
+        this.startDate = startDate;
         routineTimes = new HashMap<>();
     }
 
@@ -86,6 +90,14 @@ public class Routine {
         return weekCount;
     }
 
+    public LocalDate getStartDate(){
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate){
+        this.startDate = startDate;
+    }
+
     public Map<RoutineTimeSpec, RoutineElement> getRoutineTimes() {
         return routineTimes;
     }
@@ -115,6 +127,7 @@ public class Routine {
         }
         return  elementTimePairs;
     }
+
 
     @Override
     public String toString() {

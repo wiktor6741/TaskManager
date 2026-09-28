@@ -7,6 +7,7 @@ import util.RoutineTimeSpec;
 import util.Weekday;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -105,14 +106,14 @@ public class RoutineDAO {
     public void addRoutine(Routine routine){
         String sql = """
                 INSERT INTO routines
-                (routine_name, week_count)
-                VALUES (?, ?)""";
+                (routine_name, week_count, start_date)
+                VALUES (?, ?, ?)""";
 
 
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
             ps.setString(1, routine.getName());
             ps.setInt(2, routine.getWeekCount());
-
+            ps.setString(3, routine.getStartDate().toString());
             ps.executeUpdate();
 
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -146,14 +147,16 @@ public class RoutineDAO {
                 UPDATE routines
                 SET
                     routine_name = ?,
-                    week_count = ?
+                    week_count = ?,
+                    start_date = ?
                 WHERE routine_id =?
                 """;
 
         try (PreparedStatement ps = conn.prepareStatement(sql)){
             ps.setString(1, routine.getName());
             ps.setInt(2, routine.getWeekCount());
-            ps.setInt(3, routine.getId());
+            ps.setString(3, routine.getStartDate().toString());
+            ps.setInt(4, routine.getId());
 
             ps.executeUpdate();
 
@@ -172,7 +175,8 @@ public class RoutineDAO {
                     Integer id = rs.getInt("routine_id");
                     String name = rs.getString("routine_name");
                     int weekCount = rs.getInt("week_count");
-                    Routine routine = new Routine(weekCount, name);
+                    LocalDate startDate = LocalDate.parse(rs.getString("start_date"));
+                    Routine routine = new Routine(weekCount, startDate, name);
                     routine.setId(id);
 
                     routineIdMap.put(id, routine);
