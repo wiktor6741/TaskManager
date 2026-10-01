@@ -4,21 +4,21 @@ import model.Routine;
 
 import java.time.LocalTime;
 
-public record RoutineTimeSpec(LocalTime start, LocalTime end, Weekday weekday, int weekNum) {
+public record RoutineTimeSpec(LocalTime startTime, LocalTime endTime, Weekday weekday, int weekNum) implements TimeSpec {
     public boolean isConflicting(RoutineTimeSpec other) {
             return other.weekday == this.weekday && other.weekNum == this.weekNum &&
-                    other.end().toSecondOfDay() > this.start.toSecondOfDay() &&
-                    other.start.toSecondOfDay() < this.end.toSecondOfDay();
+                    other.endTime().toSecondOfDay() > this.startTime.toSecondOfDay() &&
+                    other.startTime.toSecondOfDay() < this.endTime.toSecondOfDay();
     }
 
     public String toString(){
-        return weekday.toString() + " " + start.toString() + " - " + end.toString() + " week " + weekNum;
+        return weekday.toString() + " " + startTime.toString() + " - " + endTime.toString() + " week " + weekNum;
     }
 
     @Override
     public boolean equals(Object obj) {
         if (!(obj instanceof RoutineTimeSpec other)) return false;
         return weekday == other.weekday && weekNum == other.weekNum
-                && start.equals(other.start) && end.equals(other.end);
+                && startTime.equals(other.startTime) && endTime.equals(other.endTime);
     }
 }

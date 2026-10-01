@@ -5,7 +5,9 @@ import model.RoutineEvent;
 import model.TaskEvent;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,7 +24,7 @@ public class EventDAO {
         }
 
         String sql = """
-                INSERT INTO events (event_name, task_id, start_time, end_time)
+                INSERT INTO events (event_name, task_id, date, start_time, end_time)
                 VALUES (?, ?, ?, ?)
                 """;
 
@@ -33,8 +35,9 @@ public class EventDAO {
             } else {
                 ps.setNull(2, Types.INTEGER);
             }
-            ps.setString(3, event.getStartTime().toString());
-            ps.setString(4, event.getEndTime().toString());
+            ps.setString(3, event.getDate().toString());
+            ps.setString(4, event.startTime().toString());
+            ps.setString(5, event.endTime().toString());
 
             ps.executeUpdate();
 
@@ -55,7 +58,7 @@ public class EventDAO {
 
         String sql = """
                 UPDATE events
-                SET event_name = ?, task_id = ?, start_time = ?, end_time = ?
+                SET event_name = ?, task_id = ?, date = ?, start_time = ?, end_time = ?
                 WHERE event_id = ?
                 """;
 
@@ -66,9 +69,10 @@ public class EventDAO {
             } else {
                 ps.setNull(2, Types.INTEGER);
             }
-            ps.setString(3, event.getStartTime().toString());
-            ps.setString(4, event.getEndTime().toString());
-            ps.setInt(5, event.getId());
+            ps.setString(3, event.getDate().toString());
+            ps.setString(4, event.startTime().toString());
+            ps.setString(5, event.endTime().toString());
+            ps.setInt(6, event.getId());
 
             int rowsAffected = ps.executeUpdate();
             if (rowsAffected == 0) {
@@ -104,7 +108,7 @@ public class EventDAO {
 
     public List<Event> getAllEvents()  {
         String sql = """
-                SELECT event_id, event_name, task_id, start_time, end_time
+                SELECT event_id, event_name, task_id, date, start_time, end_time
                 FROM events
                 WHERE deleted_at IS NULL
                 """;
@@ -119,14 +123,15 @@ public class EventDAO {
                 String name = rs.getString("event_name");
                 int taskId = rs.getInt("task_id");
                 boolean hasTask = !rs.wasNull();
-                LocalDateTime startTime = LocalDateTime.parse(rs.getString("start_time"));
-                LocalDateTime endTime = LocalDateTime.parse(rs.getString("end_time"));
+                LocalDate date = LocalDate.parse(rs.getString("date"));
+                LocalTime startTime = LocalTime.parse(rs.getString("start_time"));
+                LocalTime endTime = LocalTime.parse(rs.getString("end_time"));
 
                 Event event;
                 if (hasTask) {
-                    event = new TaskEvent(taskId, name, startTime, endTime);
+                    event = new TaskEvent(taskId, name, date, startTime, endTime);
                 } else {
-                    event = new Event(name, startTime, endTime);
+                    event = new Event(name, date,  startTime, endTime);
                 }
                 event.setId(eventId);
                 events.add(event);

@@ -232,8 +232,8 @@ public class RoutineDAO {
             ps.setInt(2, element.getId());
             ps.setInt(3, timeSpec.weekNum());
             ps.setString(4, timeSpec.weekday().toString());
-            ps.setString(5, timeSpec.start().toString());
-            ps.setString(6, timeSpec.end().toString());
+            ps.setString(5, timeSpec.startTime().toString());
+            ps.setString(6, timeSpec.endTime().toString());
 
             ps.executeUpdate();
         } catch (SQLException e) {
@@ -252,7 +252,7 @@ public class RoutineDAO {
             ps.setInt(1, routine.getId());
             ps.setInt(2, timeSpec.weekNum());
             ps.setString(3, timeSpec.weekday().toString());
-            ps.setString(4, timeSpec.start().toString());
+            ps.setString(4, timeSpec.startTime().toString());
 
             ps.executeUpdate();
         } catch(SQLException e){

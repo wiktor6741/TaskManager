@@ -25,7 +25,7 @@ public class Routine {
     }
 
     public ValidationResult validateTimeSpec(RoutineTimeSpec timeSpec){
-        if (!Duration.between(timeSpec.start(), timeSpec.end()).isPositive()){
+        if (!Duration.between(timeSpec.startTime(), timeSpec.endTime()).isPositive()){
             return new ValidationResult(false, "End must be greater than start");
         }
 
@@ -100,6 +100,16 @@ public class Routine {
 
     public Map<RoutineTimeSpec, RoutineElement> getRoutineTimes() {
         return routineTimes;
+    }
+
+    public List<ElementTimePair> getAllPairs() {
+        List<ElementTimePair> elementTimePairs = new ArrayList<>();
+        for (Map.Entry<RoutineTimeSpec, RoutineElement> entry : routineTimes.entrySet()) {
+            RoutineTimeSpec spec = entry.getKey();
+            RoutineElement element = entry.getValue();
+            elementTimePairs.add(new ElementTimePair(element, spec));
+        }
+        return  elementTimePairs;
     }
 
     public List<ElementTimePair> getDay(Weekday weekday, int weekNum){

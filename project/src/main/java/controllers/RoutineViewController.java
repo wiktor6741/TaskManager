@@ -1,22 +1,21 @@
 package controllers;
 
 import controllers.util.*;
-import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.ComboBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
+import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Line;
+import model.Event;
 import model.Routine;
 import model.RoutineService;
 import util.ElementTimePair;
+import util.OperationMode;
 import util.Weekday;
 import mainapp.MainApp;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,33 +26,42 @@ public class RoutineViewController {
     @FXML
     private Pane dayColumn;
     @FXML
-    private StackPane stackPane;
+    private StackPane stackPane, calendarStackPane;
     private Pane hourGrid;
+
+    @FXML
+    private HBox routineHBox;
 
     @FXML private ScrollPane scrollPane;
 
-    @FXML private ComboBox<Routine> routineComboBox;
+    @FXML private ComboBox<Routine> routineMenuComboBox, routineComboBox;
 
     @FXML
-    private Button weekDownButton, weekUpButton, backButton, newRoutineButton, elementButton, insertElementButton, routineEditButton;
+    private Button weekDownButton, weekUpButton, calendarBackButton, newRoutineButton, elementButton, insertElementButton, routineEditButton,
+            taskBackButton, routineMenuButton, newEventButton, dayDownButton, dayUpButton;
     @FXML
     private Label weekNumLabel;
+
+    @FXML
+    private DatePicker datePicker;
 
     private static final double HOUR_HEIGHT = 60;
     private static final double LABEL_WIDTH = 50;
 
-    private List<RoutineBox> routineBoxes;
+    private OperationMode operationMode;
+
+    private List<CalendarBox> calendarBoxes;
 
     @FXML
     private void initialize() {
         CalendarBackground bg = buildCalendarBackground();
         scrollPane.setContent(bg.container());
         hourGrid = bg.gridArea();
-        routineBoxes = new ArrayList<>();
+        calendarBoxes = new ArrayList<>();
 
         weekUpButton.setOnMouseClicked(e -> incrementWeek());
         weekDownButton.setOnMouseClicked(e -> decrementWeek());
-        backButton.setOnMouseClicked(e -> {
+        calendarBackButton.setOnMouseClicked(e -> {
             try {
                 mainApp.loadTaskView();
             } catch (IOException ex) {
@@ -65,22 +73,33 @@ public class RoutineViewController {
         newRoutineButton.setOnMouseClicked(e -> showNewRoutinePopup());
         routineEditButton.setOnMouseClicked(e -> { if (routineService.getCurrentViewedRoutine() != null){ showRoutineEditPopup();}});
         elementButton.setOnMouseClicked(e -> showElementPopup());
+        routineMenuButton.setOnMouseClicked(e -> toggleRoutineMode());
+
+
+        routineHBox.setVisible(false);
+        routineHBox.setManaged(false);
+
+        datePicker.setValue(LocalDate.now());
+        datePicker.setEditable(false);
     }
 
     public void init(RoutineService routineService, MainApp mainApp){
         this.routineService = routineService;
         loadWeek();
-        routineComboBox.setItems(FXCollections.observableArrayList(routineService.getRoutineList()));
+        routineMenuComboBox.setItems(FXCollections.observableArrayList(routineService.getRoutineList()));
         if (routineService.getCurrentViewedRoutine() != null){
-            routineComboBox.setValue(routineService.getCurrentViewedRoutine());
+            routineMenuComboBox.setValue(routineService.getCurrentViewedRoutine());
         }
-        routineComboBox.setOnAction(e -> {
+        routineMenuComboBox.setOnAction(e -> {
             System.out.println("combo box action");
-            Routine selected = routineComboBox.getValue();
+            Routine selected = routineMenuComboBox.getValue();
             if (selected != null) {
                 switchRoutine(selected);
             }});
         this.mainApp = mainApp;
+
+        Event event = new Event("Nejm", LocalDate.now(), LocalTime.of(10, 30), LocalTime.of(23,  0));
+        addEventBox(event);
     }
 
     private void loadWeek(){
@@ -100,10 +119,10 @@ public class RoutineViewController {
     }
 
     private void clearRoutineBoxes(){
-        for (RoutineBox box : routineBoxes){
+        for (CalendarBox box : calendarBoxes){
             hourGrid.getChildren().remove(box);
         }
-        routineBoxes.clear();
+        calendarBoxes.clear();
     }
 
     private void incrementWeek(){
@@ -153,25 +172,43 @@ public class RoutineViewController {
     }
 
     private void addRoutineBox(ElementTimePair pair) {
-        LocalTime start = pair.timeSpec().start();
-        LocalTime end = pair.timeSpec().end();
-        Weekday weekday = pair.timeSpec().weekday();
+        LocalTime start = pair.timeSpec().startTime();
+        LocalTime end = pair.timeSpec().endTime();
         double startY = timeToY(start);
         double endY = timeToY(end);
         double height = endY - startY;
         RoutineBox box = new RoutineBox(pair, height);
+        paintCalendarBox(box);
+        box.setOnClick(p -> {showElementPairPopup(p);});
+    }
+
+    private void addEventBox(Event event){
+        LocalTime start = event.startTime();
+        LocalTime end = event.endTime();
+        double startY = timeToY(start);
+        double endY = timeToY(end);
+        double height = endY - startY;
+        EventBox box = new EventBox(event, height);
+        paintCalendarBox(box);
+    }
+
+    private void paintCalendarBox(CalendarBox box) {
+        LocalTime start = box.getStart();
+        LocalTime end = box.getEnd();
+        Weekday weekday = box.getWeekday();
+        double startY = timeToY(start);
+        double endY = timeToY(end);
+        double height = endY - startY;
         box.layoutXProperty().bind(hourGrid.widthProperty().divide(7).multiply(weekday.toInt()));
         box.setLayoutY(startY);
-
         box.setPrefHeight(height);
         box.setMaxHeight(height);
         box.setMinHeight(height);
-
         box.prefWidthProperty().bind(hourGrid.widthProperty().divide(7));
-        box.setOnClick(p -> {showElementPairPopup(p);});
-        routineBoxes.add(box);
+        calendarBoxes.add(box);
         hourGrid.getChildren().add(box);
     }
+
 
     private double timeToY(LocalTime time) {
         return time.toSecondOfDay() / 3600.0 * HOUR_HEIGHT;
@@ -223,21 +260,22 @@ public class RoutineViewController {
 
         if (popup instanceof  NewRoutinePopupBox){
             ((NewRoutinePopupBox) popup).setOnSave(routine -> {switchRoutine(routine);
-                routineComboBox.getItems().add(routine); routineComboBox.setValue(routine);
+                routineMenuComboBox.getItems().add(routine); routineMenuComboBox.setValue(routine);
                 stackPane.getChildren().removeAll(overlay, popup);});
         }
 
         if (popup instanceof RoutineEditPopupBox){
             ((RoutineEditPopupBox) popup).setOnSave(() -> {
                 loadWeek();
-                int idx = routineComboBox.getItems().indexOf(routineService.getCurrentViewedRoutine());
+                int idx = routineMenuComboBox.getItems().indexOf(routineService.getCurrentViewedRoutine());
                 if (idx >= 0) {
-                    routineComboBox.getItems().set(idx, routineService.getCurrentViewedRoutine());
+                    routineMenuComboBox.getItems().set(idx, routineService.getCurrentViewedRoutine());
                 }
                 stackPane.getChildren().removeAll(overlay, popup);
             });
-            ((RoutineEditPopupBox) popup).setOnDelete(routine -> {routineComboBox.getItems().remove(routine);
-            routineComboBox.setValue(routineService.getCurrentViewedRoutine()); stackPane.getChildren().removeAll(overlay, popup);
+            ((RoutineEditPopupBox) popup).setOnDelete(routine -> {
+                routineMenuComboBox.getItems().remove(routine);
+            routineMenuComboBox.setValue(routineService.getCurrentViewedRoutine()); stackPane.getChildren().removeAll(overlay, popup);
             loadWeek();});
         }
 
@@ -245,5 +283,19 @@ public class RoutineViewController {
             popup.setMaxSize(400, 130);
             ((ElementPopupBox) popup).setOnEdit(() -> {loadWeek(); System.out.println("onEdit Run");});
         }
+    }
+
+    private void toggleRoutineMode(){
+        calendarStackPane.setManaged(false);
+        calendarStackPane.setVisible(false);
+        routineHBox.setManaged(true);
+        routineHBox.setVisible(true);
+    }
+
+    private void toggleCalendarMode(){
+        calendarStackPane.setManaged(true);
+        calendarStackPane.setVisible(true);
+        routineHBox.setVisible(false);
+        routineHBox.setManaged(false);
     }
 }

@@ -6,5 +6,7 @@ public enum OperationMode {
     TASK_EDIT,
     CATEGORY_INFO,
     CATEGORY_CREATE,
-    CATEGORY_EDIT
+    CATEGORY_EDIT,
+    CALENDAR,
+    ROUTINE
 }

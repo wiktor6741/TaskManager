@@ -82,8 +82,26 @@ BorderPane {
 
 }
 
+.calendar-box:hover {
+    -fx-background-color: rgba(58, 110, 49, 0.75);
+    -fx-cursor: hand;
+
+}
+
 .routine-box {
     -fx-background-color: rgba(59, 164, 245, 0.75);
+    -fx-padding: 16 16 16 16;
+    -fx-spacing: -5;
+    -fx-alignment: top-left;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(200, 215, 255, 0.45);
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.calendar-box {
+    -fx-background-color: rgba(88, 189, 70, 0.75);
     -fx-padding: 16 16 16 16;
     -fx-spacing: -5;
     -fx-alignment: top-left;
@@ -117,6 +135,10 @@ BorderPane {
 }
 
 .routine-box .label {
+    -fx-text-fill: #f0f2f1;
+}
+
+.calendar-box .label {
     -fx-text-fill: #f0f2f1;
 }
 

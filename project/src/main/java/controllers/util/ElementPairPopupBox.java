@@ -108,13 +108,13 @@ public class ElementPairPopupBox extends PopupBox {
 
     private void setValues(){
         elementNameLabel.setText(pair.element().getName());
-        timeLabel.setText(pair.timeSpec().start().toString() + " - " + pair.timeSpec().end().toString());
+        timeLabel.setText(pair.timeSpec().startTime().toString() + " - " + pair.timeSpec().endTime().toString());
         dayLabel.setText(pair.timeSpec().weekday().toString() + " Week " + pair.timeSpec().weekNum());
         elementComboBox.setValue(pair.element());
-        startHourComboBox.setValue(pair.timeSpec().start().getHour());
-        endHourComboBox.setValue(pair.timeSpec().end().getHour());
-        startMinuteComboBox.setValue((pair.timeSpec().start().getMinute()));
-        endMinuteComboBox.setValue((pair.timeSpec().end().getMinute()));
+        startHourComboBox.setValue(pair.timeSpec().startTime().getHour());
+        endHourComboBox.setValue(pair.timeSpec().endTime().getHour());
+        startMinuteComboBox.setValue((pair.timeSpec().startTime().getMinute()));
+        endMinuteComboBox.setValue((pair.timeSpec().endTime().getMinute()));
         weekdayComboBox.setValue(pair.timeSpec().weekday());
         weekNumCombobox.setValue(pair.timeSpec().weekNum());
     }

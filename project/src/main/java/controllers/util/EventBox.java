@@ -1,0 +1,34 @@
+package controllers.util;
+
+import model.Event;
+import util.Weekday;
+
+import java.time.LocalTime;
+import java.util.function.Consumer;
+
+public class EventBox extends CalendarBox{
+    private  Consumer<Event> onClick;
+    private final Event event;
+    public EventBox(Event event, double computedHeight) {
+        this.event = event;
+        super(computedHeight, event.getName(), event);
+        setOnMouseClicked(e -> { if (onClick != null) {onClick.accept(event); }});
+        getStyleClass().add("calendar-box");
+    }
+
+    public void setOnClick(Consumer<Event> onClick){
+        this.onClick = onClick;
+    }
+
+    public Weekday getWeekday(){
+        return event.weekday();
+    }
+
+    public LocalTime getStart(){
+        return event.startTime();
+    }
+
+    public LocalTime getEnd(){
+        return event.endTime();
+    }
+}

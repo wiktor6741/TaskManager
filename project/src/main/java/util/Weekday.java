@@ -1,5 +1,7 @@
 package util;
 
+import java.time.DayOfWeek;
+
 public enum Weekday {
     MON,
     TUE,
@@ -44,6 +46,22 @@ public enum Weekday {
             case FRI -> 4;
             case SAT -> 5;
             case SUN -> 6;
+        };
+    }
+
+    public static Weekday from(DayOfWeek dayOfWeek) {
+        return Weekday.valueOf(dayOfWeek.name().substring(0, 3));
+    }
+
+    public DayOfWeek toDayOfWeek() {
+        return switch (this) {
+            case MON -> DayOfWeek.MONDAY;
+            case TUE -> DayOfWeek.TUESDAY;
+            case WED -> DayOfWeek.WEDNESDAY;
+            case THU -> DayOfWeek.THURSDAY;
+            case FRI -> DayOfWeek.FRIDAY;
+            case SAT -> DayOfWeek.SATURDAY;
+            case SUN -> DayOfWeek.SUNDAY;
         };
     }
 }

@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS events (
                                              event_id         INTEGER NOT NULL,
                                              event_name       TEXT NOT NULL,
                                              task_id          INTEGER,
+                                             date             TEXT NOT NULL,
                                              start_time       TEXT NOT NULL,
                                              end_time         TEXT NOT NULL,
                                              created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:00', 'now')),
