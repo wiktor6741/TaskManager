@@ -13,15 +13,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import static util.REConflictResolvement.EVENT;
+import static util.REConflictResolvement.ROUTINE;
+
 public class CalendarService {
     private final List<Event> events; // for task events and plain events
     private final RoutineService routineService;
     private final EventDAO eventDAO;
+    private List<RoutineEventConflict> conflicts;
 
     public CalendarService(RoutineService routineService, EventDAO eventDAO) {
         this.routineService = routineService;
         this.eventDAO = eventDAO;
         this.events = eventDAO.getAllEvents();
+        this.conflicts = eventDAO.getAllConflicts();
     }
 
     private boolean isSameWeek(LocalDate a, LocalDate b) {
@@ -33,19 +38,27 @@ public class CalendarService {
 
 
     public List<Event> getSameWeekEvents(LocalDate date) {
+        Routine routine = routineService.getCurrentViewedRoutine();
+
         List<Event> result = new ArrayList<>();
         for (Event event : events) {
             if (isSameWeek(date, event.getDate())) {
-                result.add(event);
+                if (routine == null || validateReturnedEvent(event, routine)) {
+                    result.add(event);
+                }
             }
         }
 
-        if (routineService.getCurrentViewedRoutine() != null ){
-            Routine routine = routineService.getCurrentViewedRoutine();
+        if (routine != null ){
             int weeknum = calculateWeekNum(routine.getWeekCount(), routine.getStartDate(), date);
             for (ElementTimePair pair : routine.getWeek(weeknum)){
-                result.add(new RoutineEvent(pair.element().getName(), getDateForWeekday(date, pair.timeSpec().weekday()),
-                        pair.timeSpec().startTime(), pair.timeSpec().endTime(), routine.getId(), pair.element().getId()));
+
+                RoutineEvent routineEvent = new RoutineEvent(pair.element().getName(), getDateForWeekday(date, pair.timeSpec().weekday()),
+                        pair.timeSpec().startTime(), pair.timeSpec().endTime(), routine.getId(), pair.element().getId());
+
+                if (validateReturnedEvent(routineEvent, routine)) {
+                    result.add(routineEvent);
+                }
             }
         }
 
@@ -53,24 +66,65 @@ public class CalendarService {
     }
 
 
-    public List<ElementTimePairEventConflict> routineEventConflits(Routine routine) {
-        List<ElementTimePairEventConflict> conflicts = new ArrayList<>();
+    public List<ElementTimePairEventConflict> checkRoutineEventConflits(Routine routine) {
+        List<ElementTimePairEventConflict> eTPConflicts = new ArrayList<>();
         for (Event event : events) {
+            RoutineEventConflict eventConflict = getEventConflict(event, routine);
+            boolean conflictStillExists = false;
             if (!event.getDate().isBefore(routine.getStartDate())){
                 int weekNum = calculateWeekNum(routine.getWeekCount(), routine.getStartDate(), event.getDate());
                 Weekday weekday = Weekday.from(event.getDate().getDayOfWeek());
 
                 RoutineTimeSpec eventTempSpec = new RoutineTimeSpec(event.startTime(), event.endTime(), weekday, weekNum);
 
+
                 for (ElementTimePair pair : routine.getAllPairs()) {
+
                     if (pair.timeSpec().isConflicting(eventTempSpec)) {
-                        conflicts.add(new ElementTimePairEventConflict(pair, event));
+                        conflictStillExists = true;
+                        if (eventConflict != null){
+                            eTPConflicts.add(new ElementTimePairEventConflict(pair, event));
+                        }
                     }
                 }
                 }
+            if (eventConflict != null && !conflictStillExists) {
+                removeConflict(eventConflict);
+            }
             }
 
-        return conflicts;
+        return eTPConflicts;
+    }
+
+    public void addConflict(RoutineEventConflict conflict) {
+        conflicts.add(conflict);
+        eventDAO.addConflict(conflict);
+    }
+
+    public void removeConflict(RoutineEventConflict conflict){
+        conflicts.remove(conflict);
+        eventDAO.deleteConflict(conflict);
+    }
+
+    public List<RoutineEventConflict> getRoutineConflicts(Routine routine){
+        List<RoutineEventConflict> result = new ArrayList<>();
+        for (RoutineEventConflict c : conflicts){
+            if (c.getRoutineId() == routine.getId()) {
+                result.add(c);
+            }
+        }
+
+        return result;
+    }
+
+    public RoutineEventConflict getEventConflict(Event event, Routine routine){
+        for (RoutineEventConflict c : getRoutineConflicts(routine)){
+            if (c.getEventId() == event.getId()){
+                return c;
+            }
+        }
+
+        return null;
     }
 
     public void addEvent(Event newEvent) throws ConflictingTimeSpecsException {
@@ -83,12 +137,29 @@ public class CalendarService {
         events.add(newEvent);
     }
 
+    private boolean validateReturnedEvent(Event event, Routine routine) {
+        if (event instanceof RoutineEvent routineEvent) {
+            for (Event e : events) {
+                if (routineEvent.isConflicting(e) && getEventConflict(e, routine).getResolvement() == EVENT) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        RoutineEventConflict conflict = getEventConflict(event, routine);
+        return conflict == null || conflict.getResolvement() != ROUTINE;
+    }
+
+
     public void deleteEvent(Event event) {
         if (!events.contains(event)){
             throw new IllegalArgumentException("No such event in service");
         }
         eventDAO.deleteEvent(event);
         events.remove(event);
+        conflicts = eventDAO.getAllConflicts();
     }
 
     public void changeEventTimeSpec(Event event, LocalTime startTime, LocalTime endTime, LocalDate date) throws ConflictingTimeSpecsException {

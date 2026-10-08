@@ -3,6 +3,8 @@ package dao;
 import model.Event;
 import model.RoutineEvent;
 import model.TaskEvent;
+import util.REConflictResolvement;
+import util.RoutineEventConflict;
 
 import java.sql.*;
 import java.time.LocalDate;
@@ -142,4 +144,94 @@ public class EventDAO {
 
         return events;
     }
+
+    public void addConflict(RoutineEventConflict conflict) {
+        String sql = """
+                INSERT INTO event_routine_conflicts (event_id, routine_id, resolution)
+                VALUES (?, ?, ?)
+                ON CONFLICT(event_id, routine_id)
+                DO UPDATE SET resolution = excluded.resolution, deleted_at = NULL
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, conflict.getEventId());
+            ps.setInt(2, conflict.getRoutineId());
+            ps.setString(3, conflict.getResolvement().name());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void updateResolvement(RoutineEventConflict conflict) {
+        String sql = """
+                UPDATE event_routine_conflicts
+                SET resolution = ?
+                WHERE event_id = ? AND routine_id = ? AND deleted_at IS NULL
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, conflict.getResolvement().name());
+            ps.setInt(2, conflict.getEventId());
+            ps.setInt(3, conflict.getRoutineId());
+
+            if (ps.executeUpdate() == 0) {
+                throw new IllegalArgumentException("No active conflict for event "
+                        + conflict.getEventId() + " and routine " + conflict.getRoutineId());
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public void deleteConflict(RoutineEventConflict conflict) {
+        String sql = """
+                UPDATE event_routine_conflicts
+                SET deleted_at = strftime('%Y-%m-%dT%H:%M:00', 'now')
+                WHERE event_id = ? AND routine_id = ? AND deleted_at IS NULL
+                """;
+
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, conflict.getEventId());
+            ps.setInt(2, conflict.getRoutineId());
+
+            if (ps.executeUpdate() == 0) {
+                throw new IllegalArgumentException("No active conflict for event "
+                        + conflict.getEventId() + " and routine " + conflict.getRoutineId());
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+
+    public List<RoutineEventConflict> getAllConflicts() {
+        String sql = """
+                SELECT event_id, routine_id, resolution
+                FROM event_routine_conflicts
+                WHERE deleted_at IS NULL
+                """;
+
+        List<RoutineEventConflict> conflicts = new ArrayList<>();
+
+        try (PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                conflicts.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return conflicts;
+    }
+
+
+    private RoutineEventConflict mapRow(ResultSet rs) throws SQLException {
+        return new RoutineEventConflict(
+                rs.getInt("routine_id"),
+                rs.getInt("event_id"),
+                REConflictResolvement.valueOf(rs.getString("resolution"))
+        );
+    }
 }
+
