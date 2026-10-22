@@ -112,6 +112,24 @@ BorderPane {
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
 }
 
+.calendar-task-box {
+    -fx-background-color: rgba(235, 137, 19, 0.75);
+    -fx-padding: 16 16 16 16;
+    -fx-spacing: -5;
+    -fx-alignment: top-left;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(200, 215, 255, 0.45);
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.calendar-task-box:hover {
+    -fx-background-color: rgba(171, 102, 19, 0.75);
+    -fx-cursor: hand;
+
+}
+
 .popup-box {
     -fx-background-color: linear-gradient(from 0% 0% to 100% 100%, #d7ebf5, #f0f4ff);
     -fx-padding: 16 16 16 16;
@@ -139,6 +157,10 @@ BorderPane {
 }
 
 .calendar-box .label {
+    -fx-text-fill: #f0f2f1;
+}
+
+.calendar-task-box .label {
     -fx-text-fill: #f0f2f1;
 }
 

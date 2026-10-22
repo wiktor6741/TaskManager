@@ -8,6 +8,7 @@ import javafx.scene.layout.Region;
 import model.CalendarService;
 import model.Event;
 import model.RoutineEvent;
+import model.TaskEvent;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -23,9 +24,8 @@ public class EventPopupBox extends CalendarServicePopupBox {
     private final ComboBox<Integer> endHourComboBox;
     private final ComboBox<Integer> endMinuteComboBox;
     private final Label eventNameLabel;
-    private final Label dateLabel;
-    private final Label startTimeLabel;
-    private final Label endTimeLabel;
+    private final Label timeLabel;
+    private final Label dayLabel;
     private final Button saveButton;
     private final Button cancelButton;
     private final Button editButton;
@@ -46,17 +46,11 @@ public class EventPopupBox extends CalendarServicePopupBox {
         endHourComboBox = new ComboBox<>();
         endMinuteComboBox = new ComboBox<>();
 
-        eventNameLabel = new Label(event.getName());
-        dateLabel = new Label(event.getDate().toString());
-        startTimeLabel = new Label(event.getStartTime().toString());
-        endTimeLabel = new Label(event.getEndTime().toString());
-
-        eventNameTextField.setText(event.getName());
-        datePicker.setValue(event.getDate());
-        startHourComboBox.setValue(event.getStartTime().getHour());
-        startMinuteComboBox.setValue(event.getStartTime().getMinute());
-        endHourComboBox.setValue(event.getEndTime().getHour());
-        endMinuteComboBox.setValue(event.getEndTime().getMinute());
+        eventNameLabel = new Label();
+        timeLabel = new Label();
+        timeLabel.getStyleClass().add("label-small");
+        dayLabel = new Label();
+        dayLabel.getStyleClass().add("label-small");
 
         saveButton = new Button("Save");
         cancelButton = new Button("Cancel");
@@ -84,25 +78,35 @@ public class EventPopupBox extends CalendarServicePopupBox {
         }
 
 
+        setValues();
+
         HBox startTimeHBox = new HBox(startHourComboBox, new Label(":"), startMinuteComboBox);
         startTimeHBox.setSpacing(5);
         HBox endTimeHBox = new HBox(endHourComboBox, new Label(":"), endMinuteComboBox);
         endTimeHBox.setSpacing(5);
-        HBox buttonHBox = new HBox(saveButton, cancelButton, editButton, deleteButton);
-        buttonHBox.setSpacing(5);
+        HBox buttonHBox = new HBox(editButton, deleteButton, saveButton, cancelButton);
+        buttonHBox.setStyle("-fx-spacing: 10");
 
-        infoNodes = new ArrayList<>(List.of(eventNameLabel, dateLabel, startTimeLabel, endTimeLabel, editButton, deleteButton));
-        editNodes = new ArrayList<>(List.of(eventNameTextField, datePicker, startTimeHBox, endTimeHBox, saveButton, cancelButton));
+        infoNodes = new ArrayList<>(List.of(eventNameLabel, timeLabel, dayLabel, editButton, deleteButton));
+        editNodes = new ArrayList<>(List.of(eventNameTextField, startTimeHBox, endTimeHBox, datePicker, saveButton, cancelButton));
 
         Region spacer = new Region();
         setVgrow(spacer, Priority.ALWAYS);
 
-        getChildren().addAll(eventNameLabel, eventNameTextField, dateLabel, datePicker, startTimeLabel, startTimeHBox,
-                endTimeLabel, endTimeHBox, spacer, buttonHBox, errorLabel);
+        getChildren().addAll(eventNameLabel, timeLabel, dayLabel, eventNameTextField, startTimeHBox, endTimeHBox,
+                datePicker, spacer, errorLabel, buttonHBox);
+
+        if (event instanceof TaskEvent) {
+            // a task event always carries its task's name
+            editNodes.remove(eventNameTextField);
+            getChildren().remove(eventNameTextField);
+        }
 
         if (event instanceof RoutineEvent) {
             getChildren().removeAll(buttonHBox);
-            getChildren().add(7, new Label("From routine " + calendarService.getCurrentRoutine().getName()));
+            Label routineLabel = new Label("From routine " + calendarService.getCurrentRoutine().getName());
+            routineLabel.getStyleClass().add("label-small");
+            getChildren().add(getChildren().indexOf(dayLabel) + 1, routineLabel);
         }
         toggleInfoMode();
     }
@@ -134,7 +138,7 @@ public class EventPopupBox extends CalendarServicePopupBox {
     }
 
     private void handleSaveButton() {
-        String newName = eventNameTextField.getText();
+        String newName = (event instanceof TaskEvent) ? event.getName() : eventNameTextField.getText();
         LocalDate newDate = datePicker.getValue();
         LocalTime newStartTime = LocalTime.of(startHourComboBox.getValue(), startMinuteComboBox.getValue());
         LocalTime newEndTime = LocalTime.of(endHourComboBox.getValue(), endMinuteComboBox.getValue());
@@ -162,9 +166,8 @@ public class EventPopupBox extends CalendarServicePopupBox {
 
     private void setValues() {
         eventNameLabel.setText(event.getName());
-        dateLabel.setText(event.getDate().toString());
-        startTimeLabel.setText(event.getStartTime().toString());
-        endTimeLabel.setText(event.getEndTime().toString());
+        timeLabel.setText(event.getStartTime().toString() + " - " + event.getEndTime().toString());
+        dayLabel.setText(event.weekday().toString() + " " + event.getDate());
         eventNameTextField.setText(event.getName());
         datePicker.setValue(event.getDate());
         startHourComboBox.setValue(event.getStartTime().getHour());

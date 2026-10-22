@@ -71,13 +71,15 @@ public class RoutineViewController {
 
         weekUpButton.setOnMouseClicked(e -> incrementWeek());
         weekDownButton.setOnMouseClicked(e -> decrementWeek());
-        calendarBackButton.setOnMouseClicked(e -> {
+        taskBackButton.setOnMouseClicked(e -> {
             try {
                 mainApp.loadTaskView();
             } catch (IOException ex) {
                 throw new RuntimeException(ex);
             }
         });
+
+        calendarBackButton.setOnMouseClicked(e -> toggleCalendarMode());
 
         insertElementButton.setOnMouseClicked(e ->{ if (routineService.getCurrentViewedRoutine() != null){ showInsertPopup();}});
         newRoutineButton.setOnMouseClicked(e -> showNewRoutinePopup());

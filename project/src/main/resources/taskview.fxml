@@ -12,7 +12,9 @@
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.ComboBox?>
 
-<BorderPane xmlns:fx="http://javafx.com/fxml" fx:controller="controllers.TaskViewController">
+<StackPane xmlns:fx="http://javafx.com/fxml" fx:controller="controllers.TaskViewController" fx:id="stackPane">
+<children>
+<BorderPane>
     <right>
         <VBox>
             <HBox  fx:id="DisplaySettingsHbox" styleClass="display-settings-bar">
@@ -77,6 +79,7 @@
                     <Button fx:id="newTaskButton" text="Add new task"/>
                     <Button fx:id="editTaskButton" text="Edit task"/>
                     <Button fx:id="deleteTaskButton" text="Delete task"/>
+                    <Button fx:id="assignToCalendarButton" text="Assign to calendar"/>
                     <Button fx:id="saveButton" text="Save"/>
                     <Button fx:id="cancelButton" text="Cancel"/>
                 </HBox>
@@ -111,3 +114,5 @@
         </StackPane>
     </center>
 </BorderPane>
+</children>
+</StackPane>

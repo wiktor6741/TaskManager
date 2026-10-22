@@ -2,6 +2,7 @@ package controllers.components;
 
 import model.Event;
 import model.RoutineEvent;
+import model.TaskEvent;
 import util.Weekday;
 
 import java.time.LocalTime;
@@ -16,6 +17,9 @@ public class EventBox extends CalendarBox{
         setOnMouseClicked(e -> { if (onClick != null) {onClick.accept(event); }});
         if (event instanceof RoutineEvent) {
             getStyleClass().add("routine-box");
+        }
+        else if (event instanceof TaskEvent){
+            getStyleClass().add("calendar-task-box");
         }
         else {
             getStyleClass().add("calendar-box");

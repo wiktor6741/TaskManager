@@ -47,7 +47,7 @@ public class CalendarService {
 
                 RoutineEvent routineEvent = new RoutineEvent(pair.element().getName(), getDateForWeekday(date, pair.timeSpec().weekday()),
                         pair.timeSpec().startTime(), pair.timeSpec().endTime(), routine.getId(), pair.element().getId());
-
+                System.out.println(routineEvent);
                 if (validateReturnedRoutineEvent(routineEvent, routine)) {
                     result.add(routineEvent);
                 }
@@ -234,6 +234,12 @@ public class CalendarService {
         return true;
     }
 
+
+    public void reload() {
+        events.clear();
+        events.addAll(eventDAO.getAllEvents());
+        conflicts = eventDAO.getAllConflicts();
+    }
 
     public void deleteEvent(Event event) {
         if (!events.contains(event)){

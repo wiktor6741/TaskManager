@@ -2,8 +2,12 @@ package controllers;
 
 import controllers.components.ImportanceIndicator;
 import controllers.components.ImportanceSelector;
+import controllers.components.NewTaskEventPopupBox;
 import javafx.animation.PauseTransition;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import mainapp.MainApp;
+import model.CalendarService;
 import util.DurationStringFormatter;
 import util.OperationMode;
 import controllers.components.TaskBox;
@@ -34,6 +38,8 @@ public class TaskViewController {
     @FXML
     private VBox taskVBox, taskDetailVBox, categoryMenuVBox;
     @FXML
+    private StackPane stackPane;
+    @FXML
     private HBox nameBox, categoryBox, goalTimeBox, deadlineBox, priorityBox, expectedDurationBox, taskSaveErrorHBox, taskDeleteConfirmationHBox, categorySaveErrorHBox;
     @FXML
     private Label nameLabel, categoryLabel, goalTimeLabel, deadlineLabel, durationLabel, hourSignLabel, minuteSignLabel, categoryNameLabel, categoryPickLabel, taskSaveErrorMessageLabel,
@@ -51,7 +57,7 @@ public class TaskViewController {
     @FXML
     private Button newTaskButton, editTaskButton, saveButton, cancelButton, categorySaveButton, categoryCancelButton,
             addCategoryButton, editCategoryButton, categoryMenuButton, taskMenuButton, deleteTaskButton, taskDeleteYesButton,
-            taskDeleteNoButton, deleteCategoryButton, routineViewButton;
+            taskDeleteNoButton, deleteCategoryButton, routineViewButton, assignToCalendarButton;
 
     private ImportanceSelector importanceSelector;
 
@@ -60,6 +66,8 @@ public class TaskViewController {
     private List<Node> taskInfoNodes, taskCreateNodes, categoryInfoNodes, categoryCreateNodes;
 
     private TaskService taskService;
+
+    private CalendarService calendarService;
 
     private MainApp mainApp;
 
@@ -151,7 +159,7 @@ public class TaskViewController {
         priorityBox.getChildren().add(importanceSelector);
         priorityBox.getChildren().add(importanceIndicator);
 
-        taskInfoNodes = new ArrayList<>(List.of(importanceIndicator, newTaskButton, editTaskButton, deleteTaskButton, nameLabel, categoryLabel, goalTimeLabel, deadlineLabel,
+        taskInfoNodes = new ArrayList<>(List.of(importanceIndicator, newTaskButton, editTaskButton, deleteTaskButton, assignToCalendarButton, nameLabel, categoryLabel, goalTimeLabel, deadlineLabel,
                durationLabel));
 
         taskCreateNodes = new ArrayList<>(List.of(importanceSelector, hourSignLabel, minuteSignLabel, saveButton, cancelButton, durationHourField, durationMinuteField, nameTextField, categoryComboBox, goalMinuteBox, goalHourBox, deadlineMinuteBox, deadlineHourBox,
@@ -202,6 +210,7 @@ public class TaskViewController {
         taskMenuButton.setOnMouseClicked(_ -> toggleTaskMenu());
         categorySaveButton.setOnMouseClicked(_ -> handleCategorySaveButton());
         deleteTaskButton.setOnMouseClicked(_ -> handleDeleteTaskButton());
+        assignToCalendarButton.setOnMouseClicked(_ -> showNewTaskEventPopup());
         taskDeleteNoButton.setOnMouseClicked(_ -> {taskDeleteConfirmationHBox.setVisible(false); taskDeleteConfirmationHBox.setManaged(false);});
         taskDeleteYesButton.setOnMouseClicked(_ -> {deleteTask(); taskDeleteConfirmationHBox.setVisible(false); taskDeleteConfirmationHBox.setManaged(false);});
         deleteCategoryButton.setOnMouseClicked(_ -> handleDeleteCategoryButton());
@@ -214,8 +223,9 @@ public class TaskViewController {
         });
     }
 
-    public void init(TaskService taskManager, MainApp mainApp){
+    public void init(TaskService taskManager, CalendarService calendarService, MainApp mainApp){
         this.taskService = taskManager;
+        this.calendarService = calendarService;
         reloadTasks();
 
         for (Category c : taskManager.getCategoryList()){
@@ -637,8 +647,26 @@ public class TaskViewController {
     private void deleteTask(){
         if (selectedTaskBox != null) {
             taskService.deleteTask(selectedTaskBox.getTask());
+            calendarService.reload(); // deleting a task soft-deletes its events in the DB
             reloadTasks();
         }
+    }
+
+    private void showNewTaskEventPopup(){
+        if (selectedTaskBox == null){
+            return;
+        }
+        NewTaskEventPopupBox popup = new NewTaskEventPopupBox(calendarService, selectedTaskBox.getTask());
+        Pane overlay = new Pane();
+        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.4);");
+        overlay.setPickOnBounds(true);
+        popup.setMaxSize(400, 300);
+        stackPane.getChildren().addAll(overlay, popup);
+
+        Runnable close = () -> stackPane.getChildren().removeAll(overlay, popup);
+        overlay.setOnMouseClicked(_ -> close.run());
+        popup.setOnCancel(close);
+        popup.setOnSave(close);
     }
 
     private void handleDeleteTaskButton(){

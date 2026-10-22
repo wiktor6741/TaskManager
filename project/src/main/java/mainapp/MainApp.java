@@ -6,7 +6,6 @@ import dao.DatabaseManager;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
-import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import model.CalendarService;
@@ -36,10 +35,10 @@ public class MainApp extends Application {
     public void loadTaskView() throws IOException {
         FXMLLoader loader = new FXMLLoader();
         loader.setLocation(getClass().getClassLoader().getResource("taskview.fxml"));
-        BorderPane taskView = loader.load();
+        StackPane taskView = loader.load();
 
         TaskViewController taskController = loader.getController();
-        taskController.init(taskManager, this);
+        taskController.init(taskManager, calendarService, this);
 
         root.getChildren().setAll(taskView); // setAll — replaces instead of stacking
     }
