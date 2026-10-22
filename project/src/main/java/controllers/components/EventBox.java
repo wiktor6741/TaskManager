@@ -1,6 +1,7 @@
-package controllers.util;
+package controllers.components;
 
 import model.Event;
+import model.RoutineEvent;
 import util.Weekday;
 
 import java.time.LocalTime;
@@ -13,7 +14,12 @@ public class EventBox extends CalendarBox{
         this.event = event;
         super(computedHeight, event.getName(), event);
         setOnMouseClicked(e -> { if (onClick != null) {onClick.accept(event); }});
-        getStyleClass().add("calendar-box");
+        if (event instanceof RoutineEvent) {
+            getStyleClass().add("routine-box");
+        }
+        else {
+            getStyleClass().add("calendar-box");
+        }
     }
 
     public void setOnClick(Consumer<Event> onClick){

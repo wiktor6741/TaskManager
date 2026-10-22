@@ -180,6 +180,20 @@ BorderPane {
         -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
 }
 
+.weekday-box-highlight {
+        -fx-background-color: rgba(103, 189, 235, 0.95, 0.3);
+        -fx-padding: 12 16 12 16;
+        -fx-spacing: 10;
+        -fx-alignment: center-left;
+        -fx-background-radius: 10;
+        -fx-border-color: rgba(154, 219, 192, 0.45);
+        -fx-border-width: 2;
+        -fx-border-radius: 10;
+        -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+
+
 /* === DISPLAY SETTINGS BAR === */
 .display-settings-bar {
     -fx-background-color: rgba(255, 255, 255, 0.9);
@@ -372,4 +386,10 @@ BorderPane {
 .hour-label {
     -fx-text-fill: #888888;
     -fx-font-size: 11px;
+}
+
+
+.separator .line {
+    -fx-border-color: #888888;
+    -fx-border-width: 1px;
 }

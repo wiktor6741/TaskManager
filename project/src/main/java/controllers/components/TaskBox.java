@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 import javafx.geometry.Pos;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -11,8 +11,6 @@ import model.Task;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.function.Consumer;
-
-import static java.awt.Color.red;
 
 public class TaskBox extends HBox {
 

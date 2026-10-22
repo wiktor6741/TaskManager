@@ -155,6 +155,8 @@ BEGIN
 END;
 
 
+
+
 CREATE TRIGGER trg_categories_created_at
     AFTER INSERT ON categories
     WHEN NEW.created_at = '1970-01-01T00:00:00'
@@ -227,5 +229,55 @@ BEGIN
         updated_at = strftime('%Y-%m-%dT%H:%M:00', 'now')
     WHERE routine_id = NEW.routine_id AND event_id = NEW.event_id;
 END;
+
+CREATE TRIGGER trg_routines_soft_delete_cascade
+    AFTER UPDATE OF deleted_at ON routines
+    WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE routine_times
+    SET deleted_at = NEW.deleted_at
+    WHERE routine_id = NEW.routine_id AND deleted_at IS NULL;
+
+    UPDATE event_routine_conflicts
+    SET deleted_at = NEW.deleted_at
+    WHERE routine_id = NEW.routine_id AND deleted_at IS NULL;
+END;
+
+-- routine_elements -> routine_times
+CREATE TRIGGER trg_routine_elements_soft_delete_cascade
+    AFTER UPDATE OF deleted_at ON routine_elements
+    WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE routine_times
+    SET deleted_at = NEW.deleted_at
+    WHERE routine_element_id = NEW.routine_element_id AND deleted_at IS NULL;
+END;
+
+-- events -> event_routine_conflicts
+CREATE TRIGGER trg_events_soft_delete_cascade
+    AFTER UPDATE OF deleted_at ON events
+    WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE event_routine_conflicts
+    SET deleted_at = NEW.deleted_at
+    WHERE event_id = NEW.event_id AND deleted_at IS NULL;
+END;
+
+CREATE TRIGGER trg_categories_soft_delete_unlink
+    AFTER UPDATE OF deleted_at ON categories
+    WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE tasks SET category_id = NULL WHERE category_id = NEW.category_id;
+END;
+
+CREATE TRIGGER trg_tasks_soft_delete_cascade
+    AFTER UPDATE OF deleted_at ON tasks
+    WHEN OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL
+BEGIN
+    UPDATE events
+    SET deleted_at = NEW.deleted_at
+    WHERE task_id = NEW.task_id AND deleted_at IS NULL;
+END;
+
 
 PRAGMA user_version = 1;

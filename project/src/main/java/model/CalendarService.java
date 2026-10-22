@@ -3,18 +3,17 @@ package model;
 import dao.EventDAO;
 import util.*;
 
+import java.io.IOException;
+import java.sql.Connection;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import static util.REConflictResolvement.EVENT;
-import static util.REConflictResolvement.ROUTINE;
 
 public class CalendarService {
     private final List<Event> events; // for task events and plain events
@@ -22,14 +21,14 @@ public class CalendarService {
     private final EventDAO eventDAO;
     private List<RoutineEventConflict> conflicts;
 
-    public CalendarService(RoutineService routineService, EventDAO eventDAO) {
+    public CalendarService(RoutineService routineService, Connection conn) {
         this.routineService = routineService;
-        this.eventDAO = eventDAO;
+        this.eventDAO = new EventDAO(conn);
         this.events = eventDAO.getAllEvents();
         this.conflicts = eventDAO.getAllConflicts();
     }
 
-    private boolean isSameWeek(LocalDate a, LocalDate b) {
+    public static boolean isSameWeek(LocalDate a, LocalDate b) {
         LocalDate mondayA = a.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         LocalDate mondayB = b.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
         return mondayA.equals(mondayB);
@@ -41,13 +40,6 @@ public class CalendarService {
         Routine routine = routineService.getCurrentViewedRoutine();
 
         List<Event> result = new ArrayList<>();
-        for (Event event : events) {
-            if (isSameWeek(date, event.getDate())) {
-                if (routine == null || validateReturnedEvent(event, routine)) {
-                    result.add(event);
-                }
-            }
-        }
 
         if (routine != null ){
             int weeknum = calculateWeekNum(routine.getWeekCount(), routine.getStartDate(), date);
@@ -56,8 +48,16 @@ public class CalendarService {
                 RoutineEvent routineEvent = new RoutineEvent(pair.element().getName(), getDateForWeekday(date, pair.timeSpec().weekday()),
                         pair.timeSpec().startTime(), pair.timeSpec().endTime(), routine.getId(), pair.element().getId());
 
-                if (validateReturnedEvent(routineEvent, routine)) {
+                if (validateReturnedRoutineEvent(routineEvent, routine)) {
                     result.add(routineEvent);
+                }
+            }
+        }
+
+        for (Event event : events) {
+            if (isSameWeek(date, event.getDate())) {
+                if (routine == null || validateReturnedEvent(event, result, routine)) {
+                    result.add(event);
                 }
             }
         }
@@ -66,34 +66,35 @@ public class CalendarService {
     }
 
 
-    public List<ElementTimePairEventConflict> checkRoutineEventConflits(Routine routine) {
-        List<ElementTimePairEventConflict> eTPConflicts = new ArrayList<>();
+    public ElementTimePairEventConflict checkRoutineEventConflits(Routine routine) {
+        System.out.println("checking conflicts");
         for (Event event : events) {
             RoutineEventConflict eventConflict = getEventConflict(event, routine);
             boolean conflictStillExists = false;
+            List<ElementTimePair> elementTimePairList = new ArrayList<>();
             if (!event.getDate().isBefore(routine.getStartDate())){
                 int weekNum = calculateWeekNum(routine.getWeekCount(), routine.getStartDate(), event.getDate());
                 Weekday weekday = Weekday.from(event.getDate().getDayOfWeek());
 
                 RoutineTimeSpec eventTempSpec = new RoutineTimeSpec(event.startTime(), event.endTime(), weekday, weekNum);
-
-
+                System.out.println("eventTempSpec: " + eventTempSpec);
                 for (ElementTimePair pair : routine.getAllPairs()) {
 
                     if (pair.timeSpec().isConflicting(eventTempSpec)) {
                         conflictStillExists = true;
-                        if (eventConflict != null){
-                            eTPConflicts.add(new ElementTimePairEventConflict(pair, event));
-                        }
+                        elementTimePairList.add(pair);
                     }
                 }
-                }
+            }
             if (eventConflict != null && !conflictStillExists) {
                 removeConflict(eventConflict);
             }
+            if (conflictStillExists && eventConflict == null) {
+                System.out.println("Returning conflict");
+                return new ElementTimePairEventConflict(elementTimePairList, event, routine);
             }
-
-        return eTPConflicts;
+            }
+        return null;
     }
 
     public void addConflict(RoutineEventConflict conflict) {
@@ -104,6 +105,25 @@ public class CalendarService {
     public void removeConflict(RoutineEventConflict conflict){
         conflicts.remove(conflict);
         eventDAO.deleteConflict(conflict);
+    }
+
+    public void changeConflictResolvement(RoutineEventConflict conflict, REConflictResolvement resolvement) {
+        if (!conflicts.contains(conflict)) {
+            throw new IllegalArgumentException("No such conflict in service");
+        }
+
+        REConflictResolvement oldResolvement = conflict.getResolvement();
+        if (oldResolvement == resolvement) {
+            return;
+        }
+
+        conflict.setResolvement(resolvement);
+        try {
+            eventDAO.updateResolvement(conflict);
+        } catch (RuntimeException e) {
+            conflict.setResolvement(oldResolvement);
+            throw e;
+        }
     }
 
     public List<RoutineEventConflict> getRoutineConflicts(Routine routine){
@@ -127,7 +147,29 @@ public class CalendarService {
         return null;
     }
 
-    public void addEvent(Event newEvent) throws ConflictingTimeSpecsException {
+    public Event getEventById(int id){
+        for (Event event : events){
+            if (event.getId() == id){
+                return event;
+            }
+        }
+
+        return null;
+    }
+
+    public void addEvent(Event newEvent) throws ConflictingTimeSpecsException, IOException {
+        if (newEvent.getName() == null || newEvent.getDate() == null || newEvent.getStartTime() == null
+        || newEvent.getEndTime() == null) {
+            throw new IOException("Please specify all fields");
+        }
+
+        if (newEvent.getName().length() > 40) {
+            throw new IOException("Event name cannot be longer than 40");
+        }
+
+        if (!newEvent.getStartTime().isBefore(newEvent.getEndTime())) {
+            throw new IOException("Event must start before it ends");
+        }
         for (Event event : events){
             if (event.isConflicting(newEvent)){
                 throw new ConflictingTimeSpecsException("This event conflicts with " + event.getName());
@@ -137,19 +179,59 @@ public class CalendarService {
         events.add(newEvent);
     }
 
-    private boolean validateReturnedEvent(Event event, Routine routine) {
-        if (event instanceof RoutineEvent routineEvent) {
+    public void updateEvent(Event event, String newName, LocalTime newStartTime, LocalTime newEndTime,
+                            LocalDate newDate) throws IOException, ConflictingTimeSpecsException {
+        if (!events.contains(event)) {
+            throw new IllegalArgumentException();
+        }
+
+        if (newName.length() > 40) {
+            throw new IOException("Event name cannot be longer than 40");
+        }
+
+        if (!newStartTime.isBefore(newEndTime)) {
+            throw new IOException("Event must start before it ends");
+        }
+
+        Event tempEvent = new Event("temp", newDate, newStartTime, newEndTime);
+        for (Event e : events) {
+            if (e.isConflicting(tempEvent) && e != event) {
+                throw new ConflictingTimeSpecsException("This event conflicts with " + e.getName());
+            }
+        }
+
+        event.setDate(newDate);
+        event.setStartTime(newStartTime);
+        event.setEndTime(newEndTime);
+        event.setName(newName);
+        eventDAO.updateEvent(event);
+    }
+
+
+
+    private boolean validateReturnedRoutineEvent(RoutineEvent event, Routine routine) {
+            if (event.getDate().isBefore(routine.getStartDate())) {
+                return false;
+            }
             for (Event e : events) {
-                if (routineEvent.isConflicting(e) && getEventConflict(e, routine).getResolvement() == EVENT) {
+                if (event.isConflicting(e) && getEventConflict(e, routine).getResolvement() == EVENT) {
                     return false;
                 }
             }
 
             return true;
+
+    }
+
+    private boolean validateReturnedEvent(Event event, List<Event> currentlyAddedEvents, Routine routine) {
+        boolean isPrefferedInConflict = (getEventConflict(event, routine) == null) || getEventConflict(event, routine).getResolvement() == EVENT;
+        for (Event e : currentlyAddedEvents) {
+            if (e instanceof RoutineEvent re && e.isConflicting(event) && !isPrefferedInConflict) {
+                return false;
+            }
         }
 
-        RoutineEventConflict conflict = getEventConflict(event, routine);
-        return conflict == null || conflict.getResolvement() != ROUTINE;
+        return true;
     }
 
 
@@ -187,5 +269,9 @@ public class CalendarService {
     private LocalDate getDateForWeekday(LocalDate referenceDate, Weekday weekday) {
         return referenceDate.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
                 .plusDays(weekday.ordinal());
+    }
+
+    public Routine getCurrentRoutine() {
+        return routineService.getCurrentViewedRoutine();
     }
 }

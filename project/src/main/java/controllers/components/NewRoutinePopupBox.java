@@ -1,7 +1,6 @@
-package controllers.util;
+package controllers.components;
 
 import model.Routine;
-import model.RoutineElement;
 import model.RoutineService;
 
 import java.io.IOException;

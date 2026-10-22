@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
@@ -12,7 +12,6 @@ import javafx.scene.layout.Region;
 import model.RoutineElement;
 import model.RoutineService;
 import util.ConflictingTimeSpecsException;
-import util.ElementTimePair;
 import util.RoutineTimeSpec;
 import util.Weekday;
 
@@ -20,7 +19,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-public class InsertElementPopupBox extends PopupBox{
+public class InsertElementPopupBox extends RoutineServicePopupBox{
     private final ComboBox<Integer> startHourComboBox;
     private final ComboBox<Integer> startMinuteComboBox;
     private final ComboBox<Integer> endHourComboBox;
@@ -74,7 +73,7 @@ public class InsertElementPopupBox extends PopupBox{
         elementHbox.setSpacing(5);
 
         Label startLabel = new Label("Start:");
-        startLabel.setStyle("-fx-font-size: 20");
+
         HBox startHbox = new HBox(startLabel, startHourComboBox, new Label(":"), startMinuteComboBox);
         startHbox.setAlignment(Pos.CENTER_LEFT);
         startHbox.setSpacing(5);

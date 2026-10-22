@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
@@ -8,7 +8,7 @@ import model.RoutineService;
 
 import java.time.LocalDate;
 
-public abstract class RoutinePopupBox extends PopupBox{
+public abstract class RoutinePopupBox extends RoutineServicePopupBox {
     protected final TextField nameTextField;
     protected final ComboBox<Integer> weekCountComboBox;
     protected final Button saveButton, cancelButton;

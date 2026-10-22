@@ -1,15 +1,19 @@
 package controllers;
 
-import controllers.util.*;
+import controllers.components.*;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.shape.Line;
+import model.CalendarService;
 import model.Event;
 import model.Routine;
 import model.RoutineService;
 import util.ElementTimePair;
+import util.ElementTimePairEventConflict;
 import util.OperationMode;
 import util.Weekday;
 import mainapp.MainApp;
@@ -22,7 +26,7 @@ import java.util.List;
 
 public class RoutineViewController {
     private RoutineService routineService;
-    private mainapp.MainApp mainApp;
+    private MainApp mainApp;
     @FXML
     private Pane dayColumn;
     @FXML
@@ -38,7 +42,7 @@ public class RoutineViewController {
 
     @FXML
     private Button weekDownButton, weekUpButton, calendarBackButton, newRoutineButton, elementButton, insertElementButton, routineEditButton,
-            taskBackButton, routineMenuButton, newEventButton, dayDownButton, dayUpButton;
+            taskBackButton, routineMenuButton, newEventButton, dayDownButton, dayUpButton, conflictsButton;
     @FXML
     private Label weekNumLabel;
 
@@ -52,6 +56,12 @@ public class RoutineViewController {
 
     private List<CalendarBox> calendarBoxes;
 
+    private CalendarService calendarService;
+
+    @FXML
+    private HBox monWeekdayBox, tueWeekdayBox, wedWeekdayBox, thuWeekdayBox, friWeekdayBox, satWeekdayBox, sunWeekdayBox;
+
+    private List<HBox> weekdayBoxes;
     @FXML
     private void initialize() {
         CalendarBackground bg = buildCalendarBackground();
@@ -74,6 +84,10 @@ public class RoutineViewController {
         routineEditButton.setOnMouseClicked(e -> { if (routineService.getCurrentViewedRoutine() != null){ showRoutineEditPopup();}});
         elementButton.setOnMouseClicked(e -> showElementPopup());
         routineMenuButton.setOnMouseClicked(e -> toggleRoutineMode());
+        newEventButton.setOnMouseClicked(e -> showNewEventPopup());
+        dayUpButton.setOnMouseClicked(e -> incrementDay());
+        dayDownButton.setOnMouseClicked(e -> decrementDay());
+        conflictsButton.setOnMouseClicked(e -> showConflictsChangePopup());
 
 
         routineHBox.setVisible(false);
@@ -81,11 +95,16 @@ public class RoutineViewController {
 
         datePicker.setValue(LocalDate.now());
         datePicker.setEditable(false);
+        datePicker.setOnAction(e -> loadWeek());
+
+        weekdayBoxes = new ArrayList<>(List.of(monWeekdayBox, tueWeekdayBox, wedWeekdayBox, thuWeekdayBox, friWeekdayBox, satWeekdayBox, sunWeekdayBox));
+
     }
 
-    public void init(RoutineService routineService, MainApp mainApp){
+    public void init(RoutineService routineService, CalendarService calendarService, MainApp mainApp){
         this.routineService = routineService;
-        loadWeek();
+        this.calendarService = calendarService;
+        this.mainApp = mainApp;
         routineMenuComboBox.setItems(FXCollections.observableArrayList(routineService.getRoutineList()));
         if (routineService.getCurrentViewedRoutine() != null){
             routineMenuComboBox.setValue(routineService.getCurrentViewedRoutine());
@@ -96,29 +115,99 @@ public class RoutineViewController {
             if (selected != null) {
                 switchRoutine(selected);
             }});
-        this.mainApp = mainApp;
 
-        Event event = new Event("Nejm", LocalDate.now(), LocalTime.of(10, 30), LocalTime.of(23,  0));
-        addEventBox(event);
+        routineComboBox.setItems(routineMenuComboBox.getItems());
+        routineComboBox.valueProperty().bindBidirectional(routineMenuComboBox.valueProperty());
+        toggleCalendarMode();
     }
 
     private void loadWeek(){
-        clearRoutineBoxes();
-        List<ElementTimePair> pairs = routineService.getWeek();
-        weekNumLabel.setText("Week " + routineService.getWeekNum());
-        if (pairs != null){
-            for (ElementTimePair pair : pairs){
-                addRoutineBox(pair);
+        clearCalendarBoxes();
+        if (operationMode == OperationMode.ROUTINE)
+        {
+            List<ElementTimePair> pairs = routineService.getWeek();
+            weekNumLabel.setText("Week " + routineService.getWeekNum());
+            if (pairs != null){
+                for (ElementTimePair pair : pairs){
+                    addRoutineBox(pair);
+                }
+            }
+        }
+
+        if (operationMode == OperationMode.CALENDAR) {
+            highlightWeekdayBox();
+            paintTimeLine();
+            if (datePicker.getValue().equals(LocalDate.now())) {
+                Platform.runLater(this::scrollToNow);
+            }
+            if (routineComboBox.getValue() != null) {
+                ElementTimePairEventConflict conflict = calendarService.checkRoutineEventConflits(routineComboBox.getValue());
+                if (conflict != null) {
+                    showConflictPromptPopup(conflict);
+                    return;
+                }
+            }
+            List<Event> events = calendarService.getSameWeekEvents(datePicker.getValue());
+            if (events != null) {
+                for (Event e : events) {
+                    System.out.println(e.getName());
+                    addEventBox(e);
+                }
+            }
+
+        }
+    }
+
+    private void highlightWeekdayBox() {
+        Weekday weekday = Weekday.from(datePicker.getValue().getDayOfWeek());
+        Weekday todayWeekday = Weekday.from(LocalDate.now().getDayOfWeek());
+        boolean isCurrentWeek =  (CalendarService.isSameWeek(datePicker.getValue(), LocalDate.now()));
+
+        HBox weekdayBox = switch(weekday) {
+            case MON -> monWeekdayBox;
+            case TUE -> tueWeekdayBox;
+            case WED -> wedWeekdayBox;
+            case THU -> thuWeekdayBox;
+            case FRI -> friWeekdayBox;
+            case SAT -> satWeekdayBox;
+            case SUN -> sunWeekdayBox;
+        };
+
+        HBox todayWeekdayBox = switch(todayWeekday) {
+            case MON -> monWeekdayBox;
+            case TUE -> tueWeekdayBox;
+            case WED -> wedWeekdayBox;
+            case THU -> thuWeekdayBox;
+            case FRI -> friWeekdayBox;
+            case SAT -> satWeekdayBox;
+            case SUN -> sunWeekdayBox;
+        };
+
+        for (HBox box : weekdayBoxes) {
+            if (box == weekdayBox) {
+                box.getStyleClass().add("weekday-box-highlight");
+            }
+            else {
+                box.getStyleClass().remove("weekday-box-highlight");
+            }
+
+            if (box == todayWeekdayBox && isCurrentWeek) {
+                box.setStyle("-fx-border-color: rgba(61, 78, 133, 0.45);");
+            }
+            else {
+                box.setStyle("-fx-border-color: rgba(154, 219, 192, 0.45);");
             }
         }
     }
+
+
 
     private void switchRoutine(Routine routine){
         routineService.setCurrentViewedRoutine(routine);
         loadWeek();
     }
 
-    private void clearRoutineBoxes(){
+    private void clearCalendarBoxes(){
         for (CalendarBox box : calendarBoxes){
             hourGrid.getChildren().remove(box);
         }
@@ -189,6 +278,7 @@ public class RoutineViewController {
         double endY = timeToY(end);
         double height = endY - startY;
         EventBox box = new EventBox(event, height);
+        box.setOnClick(this::showEventPopup);
         paintCalendarBox(box);
     }
 
@@ -209,6 +299,28 @@ public class RoutineViewController {
         hourGrid.getChildren().add(box);
     }
 
+    private void paintTimeLine() {
+        Line nowLine = new Line();
+        nowLine.setStyle("-fx-stroke: black; -fx-stroke-width: 2;");
+        nowLine.setMouseTransparent(true);
+        nowLine.setStartX(0);
+        nowLine.endXProperty().bind(hourGrid.widthProperty());
+
+        nowLine.setStartY(timeToY(LocalTime.now()));
+        nowLine.setEndY(timeToY(LocalTime.now()));
+        hourGrid.getChildren().add(nowLine);
+    }
+
+
+    private void incrementDay(){
+        datePicker.setValue(datePicker.getValue().plusDays(1));
+
+    }
+
+    private void decrementDay(){
+        datePicker.setValue(datePicker.getValue().minusDays(1));
+
+    }
 
     private double timeToY(LocalTime time) {
         return time.toSecondOfDay() / 3600.0 * HOUR_HEIGHT;
@@ -239,13 +351,38 @@ public class RoutineViewController {
         showPopup(popup);
     }
 
+    private void showNewEventPopup(){
+        NewEventPopupBox popup = new NewEventPopupBox(calendarService);
+        showPopup(popup);
+    }
+
+    private void showConflictPromptPopup(ElementTimePairEventConflict conflict){
+        ConfilctPromptPopupBox popup = new ConfilctPromptPopupBox(calendarService, conflict);
+        showPopup(popup);
+    }
+
+    private void showEventPopup(Event event){
+        EventPopupBox popup = new EventPopupBox(calendarService, event);
+        showPopup(popup);
+    }
+
+    private void showConflictsChangePopup(){
+        if (routineComboBox.getValue() != null) {
+            ConflictsChangePopupBox popup = new ConflictsChangePopupBox(calendarService, routineComboBox.getValue());
+            showPopup(popup);
+        }
+    }
+
     private void showPopup(PopupBox popup){
         Pane overlay = new Pane();
         overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.4);");
         overlay.setPickOnBounds(true);
         popup.setMaxSize(400, 300);
         stackPane.getChildren().addAll(overlay, popup);
-        overlay.setOnMouseClicked(e -> stackPane.getChildren().removeAll(overlay, popup));
+        if (!(popup instanceof ConfilctPromptPopupBox)) {
+            overlay.setOnMouseClicked(e -> stackPane.getChildren().removeAll(overlay, popup));
+        }
+
         if (popup instanceof ElementPairPopupBox){
             ((ElementPairPopupBox) popup).setOnDelete(() -> stackPane.getChildren().removeAll(overlay, popup));
         }
@@ -279,9 +416,29 @@ public class RoutineViewController {
             loadWeek();});
         }
 
+        if (popup instanceof NewEventPopupBox) {
+            ((NewEventPopupBox) popup).setOnCancel(() -> stackPane.getChildren().removeAll(overlay, popup));
+            ((NewEventPopupBox) popup).setOnSave(() -> {loadWeek(); stackPane.getChildren().removeAll(overlay, popup);});
+        }
+
         if (popup instanceof ElementPopupBox){
             popup.setMaxSize(400, 130);
             ((ElementPopupBox) popup).setOnEdit(() -> {loadWeek(); System.out.println("onEdit Run");});
+        }
+
+        if (popup instanceof ConfilctPromptPopupBox) {
+            ((ConfilctPromptPopupBox) popup).setOnPick(() -> {loadWeek(); stackPane.getChildren().removeAll(overlay, popup);});
+            popup.setMaxSize(600, 300);
+        }
+
+        if (popup instanceof EventPopupBox) {
+            ((EventPopupBox) popup).setOnSave(this::loadWeek);
+            ((EventPopupBox) popup).setOnDelete(() -> { loadWeek(); stackPane.getChildren().removeAll(overlay, popup);});
+        }
+
+        if (popup instanceof ConflictsChangePopupBox) {
+            ((ConflictsChangePopupBox) popup).setOnCancel(() -> stackPane.getChildren().removeAll(overlay, popup));
+            ((ConflictsChangePopupBox) popup).setOnSave(() -> {loadWeek(); stackPane.getChildren().removeAll(overlay, popup);});
         }
     }
 
@@ -290,6 +447,8 @@ public class RoutineViewController {
         calendarStackPane.setVisible(false);
         routineHBox.setManaged(true);
         routineHBox.setVisible(true);
+        operationMode = OperationMode.ROUTINE;
+        loadWeek();
     }
 
     private void toggleCalendarMode(){
@@ -297,5 +456,26 @@ public class RoutineViewController {
         calendarStackPane.setVisible(true);
         routineHBox.setVisible(false);
         routineHBox.setManaged(false);
+        operationMode = OperationMode.CALENDAR;
+        loadWeek();
+    }
+
+    private void scrollToNow() {
+        Node content = scrollPane.getContent();
+        double contentHeight = content.getBoundsInLocal().getHeight();
+        double viewportHeight = scrollPane.getViewportBounds().getHeight();
+        double scrollable = contentHeight - viewportHeight;
+
+        if (scrollable <= 0) {
+            scrollPane.setVvalue(0);          // everything fits, nothing to scroll
+            return;
+        }
+
+        LocalTime now = LocalTime.now();
+        double fraction = (now.getHour() * 60 + now.getMinute()) / (24.0 * 60);
+        double nowY = fraction * contentHeight;
+
+        double v = (nowY - viewportHeight / 2) / scrollable;
+        scrollPane.setVvalue(Math.max(0, Math.min(1, v)));   // clamp: top or bottom if it can't be centered
     }
 }

@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.collections.FXCollections;
 import javafx.scene.Node;
@@ -16,7 +16,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ElementPairPopupBox extends PopupBox {
+public class ElementPairPopupBox extends RoutineServicePopupBox {
     private final ComboBox<Integer> startHourComboBox;
     private final ComboBox<Integer> startMinuteComboBox;
     private final ComboBox<Integer> endHourComboBox;
@@ -32,6 +32,7 @@ public class ElementPairPopupBox extends PopupBox {
     private final List<Node> infoNodes;
     private final List<Node> editNodes;
     private Runnable onDelete;
+
 
     public ElementPairPopupBox(ElementTimePair pair, RoutineService routineService, Runnable onSave){
         super(routineService);

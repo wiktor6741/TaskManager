@@ -68,6 +68,15 @@ public class Event implements TimeSpec {
         return date;
     }
 
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public LocalTime getEndTime() {
+        return endTime;
+    }
+
     public boolean isConflicting(Event other) {
         return other.date.equals(date) && other.endTime().toSecondOfDay() > this.startTime.toSecondOfDay() &&
                 other.startTime.toSecondOfDay() < this.endTime.toSecondOfDay();

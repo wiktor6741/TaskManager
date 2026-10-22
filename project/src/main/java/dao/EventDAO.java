@@ -27,7 +27,7 @@ public class EventDAO {
 
         String sql = """
                 INSERT INTO events (event_name, task_id, date, start_time, end_time)
-                VALUES (?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?)
                 """;
 
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {

@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -13,7 +13,7 @@ public class RoutineEditPopupBox extends RoutinePopupBox{
     private Runnable onSave;
     private Consumer<Routine> onDelete;
     private Routine routine;
-    private Button deleteButton, yesButton, noButton;
+    private Button deleteButton, yesButton, noButton, conflictsButton;
     private HBox confirmationHBox;
     public RoutineEditPopupBox(RoutineService service){
         super(service);

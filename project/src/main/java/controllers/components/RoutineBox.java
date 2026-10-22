@@ -1,16 +1,8 @@
-package controllers.util;
+package controllers.components;
 
-import javafx.application.Platform;
-import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.control.Label;
-import javafx.scene.layout.VBox;
-import model.RoutineElement;
 import util.ElementTimePair;
-import util.RoutineTimeSpec;
 import util.Weekday;
 
-import java.time.Duration;
 import java.time.LocalTime;
 import java.util.function.Consumer;
 

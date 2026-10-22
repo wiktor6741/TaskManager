@@ -43,6 +43,7 @@
                             <Button text="My routines" fx:id="routineMenuButton"/>
                             <Region HBox.hgrow="ALWAYS"/>
                             <Button text="New event" maxHeight="Infinity" fx:id="newEventButton"/>
+                            <Button text="Conflicts" maxHeight="Infinity" fx:id="conflictsButton"/>
                         </HBox>
 
                         <HBox alignment="center" pickOnBounds="false" StackPane.alignment="CENTER">
@@ -57,31 +58,31 @@
                     </StackPane>
                     <HBox>
                         <Region prefWidth="50" minWidth="50"/>
-                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity">
+                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity" fx:id="monWeekdayBox">
                             <Label text="MON">
                             </Label>
                         </HBox>
-                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS"  prefWidth="0" maxWidth="Infinity">
+                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS"  prefWidth="0" maxWidth="Infinity" fx:id="tueWeekdayBox">
                             <Label text="TUE">
                             </Label>
                         </HBox>
-                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0"  maxWidth="Infinity">
+                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0"  maxWidth="Infinity" fx:id="wedWeekdayBox">
                             <Label text="WED">
                             </Label>
                         </HBox>
-                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0"  maxWidth="Infinity">
+                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0"  maxWidth="Infinity" fx:id="thuWeekdayBox">
                             <Label text="THU">
                             </Label>
                         </HBox>
-                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity">
+                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity" fx:id="friWeekdayBox">
                             <Label text="FRI">
                             </Label>
                         </HBox>
-                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity">
+                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity" fx:id="satWeekdayBox">
                             <Label text="SAT">
                             </Label>
                         </HBox>
-                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity">
+                        <HBox styleClass="weekday-box" HBox.hgrow="ALWAYS" prefWidth="0" maxWidth="Infinity" fx:id="sunWeekdayBox">
                             <Label text="SUN">
                             </Label>
                         </HBox>

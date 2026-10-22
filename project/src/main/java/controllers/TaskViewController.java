@@ -1,12 +1,12 @@
 package controllers;
 
-import controllers.util.ImportanceIndicator;
-import controllers.util.ImportanceSelector;
+import controllers.components.ImportanceIndicator;
+import controllers.components.ImportanceSelector;
 import javafx.animation.PauseTransition;
 import mainapp.MainApp;
 import util.DurationStringFormatter;
 import util.OperationMode;
-import controllers.util.TaskBox;
+import controllers.components.TaskBox;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
