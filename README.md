@@ -78,9 +78,18 @@ Your data is saved locally in an SQLite database at `.mytodoapp/database.db` in 
 ## Getting Started
 
 ### Option 1: Using the Pre-built Executable (Recommended)
-1. Navigate to the **Releases** section of this repository and download the latest `Weekwise.jar`.
+1. Navigate to the **Releases** section of this repository and, from the latest release, download the JAR for your system. Each JAR only includes the graphics libraries for its own platform.
+
+    | Your system | File |
+    |---|---|
+    | Windows (x64) | `Weekwise-windows-x64.jar` |
+    | Linux (x64) | `Weekwise-linux-x64.jar` |
+    | macOS, Apple Silicon | `Weekwise-mac-arm64.jar` |
+    | macOS, Intel | `Weekwise-mac-x64.jar` |
+
+    If you are upgrading, back up `.mytodoapp/database.db` in your home directory first.
 2. **Running via GUI (Icon):**
-    * Double-click the `Weekwise.jar` file.
+    * Double-click the downloaded `.jar` file.
     * **Important:** Ensure that your system's default application for opening `.jar` files is associated with **JDK 25** or newer. 
 3. **Running via Terminal:**
     * Open your terminal and verify your Java version:
@@ -89,7 +98,7 @@ Your data is saved locally in an SQLite database at `.mytodoapp/database.db` in 
       ```
     * Ensure the output shows version 25 or higher. Then run:
       ```bash
-      java -jar Weekwise.jar
+      java -jar Weekwise-<your-platform>.jar
       ```
       
 ### Option 2: Build the binary yourself
@@ -107,6 +116,6 @@ Your data is saved locally in an SQLite database at `.mytodoapp/database.db` in 
     * **macOS / Linux:** `./gradlew jar`
     * **Windows:** `gradlew.bat jar`
 
-4. The jar executable will appear in build/libs/
+4. `Weekwise.jar` will appear in `build/libs/`. It is built for the platform you run the command on.
     
    

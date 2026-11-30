@@ -1,0 +1,53 @@
+name: Release JARs
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows-x64
+          - os: ubuntu-latest
+            platform: linux-x64
+          - os: macos-latest
+            platform: mac-arm64
+          - os: macos-15-intel
+            platform: mac-x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Test and build
+        working-directory: project
+        run: ./gradlew test jar
+
+      - name: Name the JAR after its platform
+        run: cp project/build/libs/Weekwise.jar "Weekwise-${{ matrix.platform }}.jar"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weekwise-${{ matrix.platform }}
+          path: Weekwise-${{ matrix.platform }}.jar
+
+      - name: Attach to the release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "Weekwise-${{ matrix.platform }}.jar" --clobber
