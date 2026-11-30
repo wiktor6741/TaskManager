@@ -250,7 +250,12 @@ public class CalendarService {
         conflicts = eventDAO.getAllConflicts();
     }
 
-    public void changeEventTimeSpec(Event event, LocalTime startTime, LocalTime endTime, LocalDate date) throws ConflictingTimeSpecsException {
+    public void changeEventTimeSpec(Event event, LocalTime startTime, LocalTime endTime, LocalDate date)
+            throws IOException, ConflictingTimeSpecsException {
+        if (!startTime.isBefore(endTime)) {
+            throw new IOException("Event must start before it ends");
+        }
+
         Event tempEvent = new Event("temp", date, startTime, endTime);
         for (Event e : events){
             if (!(e == event) && e.isConflicting(tempEvent)){

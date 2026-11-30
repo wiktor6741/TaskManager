@@ -39,6 +39,10 @@ public class Routine {
     }
 
     public ValidationResult validateTimeSpecChange(RoutineTimeSpec oldSpec, RoutineTimeSpec newSpec){
+        if (!Duration.between(newSpec.startTime(), newSpec.endTime()).isPositive()){
+            return new ValidationResult(false, "End must be greater than start");
+        }
+
         for (RoutineTimeSpec spec : routineTimes.keySet()){
             if (spec != oldSpec && spec.isConflicting(newSpec)){
                 return new ValidationResult(false, "There exists a confilcting routine element");
@@ -69,11 +73,7 @@ public class Routine {
             throw new IllegalArgumentException("Routine week count smaller than 1");
         }
         if (weekCount < this.weekCount) {
-            for (RoutineTimeSpec spec : routineTimes.keySet()){
-                if (spec.weekNum() > weekCount){
-                    routineTimes.remove(spec);
-                }
-            }
+            routineTimes.keySet().removeIf(spec -> spec.weekNum() > weekCount);
         }
         this.weekCount = weekCount;
     }

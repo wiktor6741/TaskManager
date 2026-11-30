@@ -21,6 +21,7 @@ import model.Category;
 import model.Task;
 import model.TaskService;
 import util.SortingMode;
+import util.ValidationResult;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -473,15 +474,21 @@ public class TaskViewController {
     }
 
     private void handleSaveButton() {
-        Task task = null;
-        if (mode == TASK_CREATE) task = createTask();
-        if (mode == TASK_EDIT) task = selectedTaskBox.getTask();
+        Task edited = (mode == TASK_EDIT) ? selectedTaskBox.getTask() : null;
+        // validate a copy, so that rejected input never reaches the real task
+        Task candidate = (edited != null) ? edited.copy() : createTask();
 
-        if (task != null) {
-            feedInputDataToTask(task);
-            if (taskService.validateTask(task, mode).isValid()){
+        if (candidate != null) {
+            feedInputDataToTask(candidate);
+            ValidationResult result = taskService.validateTask(candidate, mode);
+            if (result.isValid()){
+                Task task = candidate;
                 if (mode == TASK_CREATE) taskService.addTask(task);
-                if (mode == TASK_EDIT) taskService.editTask(task);
+                if (mode == TASK_EDIT) {
+                    task = edited;
+                    feedInputDataToTask(task);
+                    taskService.editTask(task);
+                }
 
                 displayTaskInfo(task);
                 toggleInfoMode();
@@ -491,7 +498,7 @@ public class TaskViewController {
             } else{
                 taskSaveErrorHBox.setVisible(true);
                 taskSaveErrorHBox.setManaged(true);
-                taskSaveErrorMessageLabel.setText(taskService.validateTask(task, mode).message());
+                taskSaveErrorMessageLabel.setText(result.message());
             }
         }
     }
@@ -569,39 +576,29 @@ public class TaskViewController {
     }
 
 
-    private Category createCategory(){
-        String name = categoryNameTextField.getText().trim().replaceAll("\\s+", " ");
-        if (name.isEmpty()) return null;
-        return new Category(name);
-    }
-
-    private void feedInputIntoCategory(Category category){
-        String name = categoryNameTextField.getText().trim().replaceAll("\\s+", " ");
-        if (!name.isEmpty()) category.setName(name);
-    }
-
     private void handleCategorySaveButton(){
-        Category category = null;
-        if (mode == CATEGORY_CREATE) {
-            category = createCategory();
-        }
-        if (mode == CATEGORY_EDIT){
-            category = categoryMenuComboBox.getValue();
-        }
+        Category edited = (mode == CATEGORY_EDIT) ? categoryMenuComboBox.getValue() : null;
+        String name = categoryNameTextField.getText().trim().replaceAll("\\s+", " ");
+        if (name.isEmpty() && edited != null) name = edited.getName(); // blank keeps the current name
 
-        feedInputIntoCategory(category);
-        System.out.println(category.getName());
+        // validate a copy, so that a rejected name never reaches the real category
+        Category candidate = new Category(name);
+        if (edited != null) candidate.setId(edited.getId());
+        ValidationResult result = taskService.validateCategory(candidate, mode);
 
-        if (category != null && taskService.validateCategory(category, mode).isValid()){
-            if (mode == CATEGORY_CREATE) taskService.addCategory(category);
-            if (mode == CATEGORY_EDIT) taskService.editCategory(category);
+        if (result.isValid()){
+            if (mode == CATEGORY_CREATE) taskService.addCategory(candidate);
+            if (mode == CATEGORY_EDIT) {
+                edited.setName(name);
+                taskService.editCategory(edited);
+            }
             toggleCategoryInfoMode();
             reloadCategories();
             reloadTasks();
-         }else{
+        }else{
             categorySaveErrorHBox.setVisible(true);
             categorySaveErrorHBox.setManaged(true);
-            categorySaveErrorMessageLabel.setText(taskService.validateCategory(category, mode).message());
+            categorySaveErrorMessageLabel.setText(result.message());
         }
     }
 

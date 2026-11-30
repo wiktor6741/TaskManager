@@ -17,6 +17,18 @@ public class Task {
         this.name = name;
     }
 
+    public Task copy() {
+        Task copy = new Task(name);
+        copy.id = id;
+        copy.categoryID = categoryID;
+        copy.description = description;
+        copy.expectedDuration = expectedDuration;
+        copy.goalEndTime = goalEndTime;
+        copy.deadline = deadline;
+        copy.priority = priority;
+        return copy;
+    }
+
     public void setId(int id){
         this.id = id;
     }

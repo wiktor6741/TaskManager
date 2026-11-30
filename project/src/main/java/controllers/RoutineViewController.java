@@ -56,6 +56,8 @@ public class RoutineViewController {
 
     private List<CalendarBox> calendarBoxes;
 
+    private Line nowLine;
+
     private CalendarService calendarService;
 
     @FXML
@@ -214,6 +216,7 @@ public class RoutineViewController {
             hourGrid.getChildren().remove(box);
         }
         calendarBoxes.clear();
+        hourGrid.getChildren().remove(nowLine);
     }
 
     private void incrementWeek(){
@@ -302,7 +305,7 @@ public class RoutineViewController {
     }
 
     private void paintTimeLine() {
-        Line nowLine = new Line();
+        nowLine = new Line();
         nowLine.setStyle("-fx-stroke: black; -fx-stroke-width: 2;");
         nowLine.setMouseTransparent(true);
         nowLine.setStartX(0);

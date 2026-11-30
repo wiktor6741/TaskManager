@@ -87,7 +87,8 @@ public class TaskDAO {
     }
 
     public List<Task> getCategoryTasks(Integer CategoryID){
-        return getQueryTasks("SELECT * FROM tasks WHERE category_id = ?",
+        return getQueryTasks("SELECT * FROM tasks " +
+                        "WHERE category_id = ? AND deleted_at IS NULL AND completed_at IS NULL",
                 CategoryID);
     }
 

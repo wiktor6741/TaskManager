@@ -73,15 +73,12 @@ public class TaskService {
     }
 
     public void deleteCategory(Category category){
-        if (currentViewedCategory == category){
-            currentViewedCategory = null;
-            getAllTasks();
-        }
-        if (currentViewedCategory == null){
-            getAllTasks();
-        }
         categoryDAO.deleteCategory(category.getId());
         categories.remove(category.getId());
+        // reload only after deleting, so the tasks no longer carry the deleted category id
+        if (currentViewedCategory == null || currentViewedCategory == category){
+            getAllTasks();
+        }
     }
 
     public void editCategory(Category category){
@@ -162,7 +159,7 @@ public class TaskService {
 
         for (Category c : categoryDAO.getAllCategories()){
             if (mode == CATEGORY_EDIT && category.getId() == c.getId()) continue;
-            if (c.getName() == category.getName()){
+            if (c.getName().equals(category.getName())){
                 return new ValidationResult(false, "There already exists category" + c.getName());
             }
         }
