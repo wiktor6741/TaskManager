@@ -3,6 +3,7 @@ package model;
 import util.*;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,16 +13,19 @@ public class Routine {
     private int id;
     private String name;
     private int weekCount;
-    private Map<RoutineTimeSpec, RoutineElement> routineTimes;
+    private final Map<RoutineTimeSpec, RoutineElement> routineTimes;
+    private LocalDate startDate;
 
-    public Routine(int weekCount, String name){
+
+    public Routine(int weekCount, LocalDate startDate, String name){
         this.weekCount = weekCount;
         this.name = name;
+        this.startDate = startDate;
         routineTimes = new HashMap<>();
     }
 
     public ValidationResult validateTimeSpec(RoutineTimeSpec timeSpec){
-        if (!Duration.between(timeSpec.start(), timeSpec.end()).isPositive()){
+        if (!Duration.between(timeSpec.startTime(), timeSpec.endTime()).isPositive()){
             return new ValidationResult(false, "End must be greater than start");
         }
 
@@ -35,6 +39,10 @@ public class Routine {
     }
 
     public ValidationResult validateTimeSpecChange(RoutineTimeSpec oldSpec, RoutineTimeSpec newSpec){
+        if (!Duration.between(newSpec.startTime(), newSpec.endTime()).isPositive()){
+            return new ValidationResult(false, "End must be greater than start");
+        }
+
         for (RoutineTimeSpec spec : routineTimes.keySet()){
             if (spec != oldSpec && spec.isConflicting(newSpec)){
                 return new ValidationResult(false, "There exists a confilcting routine element");
@@ -65,11 +73,7 @@ public class Routine {
             throw new IllegalArgumentException("Routine week count smaller than 1");
         }
         if (weekCount < this.weekCount) {
-            for (RoutineTimeSpec spec : routineTimes.keySet()){
-                if (spec.weekNum() > weekCount){
-                    routineTimes.remove(spec);
-                }
-            }
+            routineTimes.keySet().removeIf(spec -> spec.weekNum() > weekCount);
         }
         this.weekCount = weekCount;
     }
@@ -86,8 +90,26 @@ public class Routine {
         return weekCount;
     }
 
+    public LocalDate getStartDate(){
+        return startDate;
+    }
+
+    public void setStartDate(LocalDate startDate){
+        this.startDate = startDate;
+    }
+
     public Map<RoutineTimeSpec, RoutineElement> getRoutineTimes() {
         return routineTimes;
+    }
+
+    public List<ElementTimePair> getAllPairs() {
+        List<ElementTimePair> elementTimePairs = new ArrayList<>();
+        for (Map.Entry<RoutineTimeSpec, RoutineElement> entry : routineTimes.entrySet()) {
+            RoutineTimeSpec spec = entry.getKey();
+            RoutineElement element = entry.getValue();
+            elementTimePairs.add(new ElementTimePair(element, spec));
+        }
+        return  elementTimePairs;
     }
 
     public List<ElementTimePair> getDay(Weekday weekday, int weekNum){
@@ -115,6 +137,7 @@ public class Routine {
         }
         return  elementTimePairs;
     }
+
 
     @Override
     public String toString() {

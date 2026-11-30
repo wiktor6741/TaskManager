@@ -82,6 +82,12 @@ BorderPane {
 
 }
 
+.calendar-box:hover {
+    -fx-background-color: rgba(58, 110, 49, 0.75);
+    -fx-cursor: hand;
+
+}
+
 .routine-box {
     -fx-background-color: rgba(59, 164, 245, 0.75);
     -fx-padding: 16 16 16 16;
@@ -92,6 +98,36 @@ BorderPane {
     -fx-border-width: 2;
     -fx-border-radius: 10;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.calendar-box {
+    -fx-background-color: rgba(88, 189, 70, 0.75);
+    -fx-padding: 16 16 16 16;
+    -fx-spacing: -5;
+    -fx-alignment: top-left;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(200, 215, 255, 0.45);
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.calendar-task-box {
+    -fx-background-color: rgba(235, 137, 19, 0.75);
+    -fx-padding: 16 16 16 16;
+    -fx-spacing: -5;
+    -fx-alignment: top-left;
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(200, 215, 255, 0.45);
+    -fx-border-width: 2;
+    -fx-border-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.calendar-task-box:hover {
+    -fx-background-color: rgba(171, 102, 19, 0.75);
+    -fx-cursor: hand;
+
 }
 
 .popup-box {
@@ -117,6 +153,14 @@ BorderPane {
 }
 
 .routine-box .label {
+    -fx-text-fill: #f0f2f1;
+}
+
+.calendar-box .label {
+    -fx-text-fill: #f0f2f1;
+}
+
+.calendar-task-box .label {
     -fx-text-fill: #f0f2f1;
 }
 
@@ -157,6 +201,20 @@ BorderPane {
         -fx-border-radius: 10;
         -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
 }
+
+.weekday-box-highlight {
+        -fx-background-color: rgba(103, 189, 235, 0.95, 0.3);
+        -fx-padding: 12 16 12 16;
+        -fx-spacing: 10;
+        -fx-alignment: center-left;
+        -fx-background-radius: 10;
+        -fx-border-color: rgba(154, 219, 192, 0.45);
+        -fx-border-width: 2;
+        -fx-border-radius: 10;
+        -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+
 
 /* === DISPLAY SETTINGS BAR === */
 .display-settings-bar {
@@ -350,4 +408,10 @@ BorderPane {
 .hour-label {
     -fx-text-fill: #888888;
     -fx-font-size: 11px;
+}
+
+
+.separator .line {
+    -fx-border-color: #888888;
+    -fx-border-width: 1px;
 }

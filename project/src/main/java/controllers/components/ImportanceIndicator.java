@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.geometry.Pos;
 import javafx.scene.layout.HBox;

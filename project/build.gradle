@@ -26,6 +26,8 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // safety net: DatabaseManager resolves the database from user.home, so tests must never see the real one
+    systemProperty 'user.home', layout.buildDirectory.dir('test-home').get().asFile.absolutePath
 }
 
 application {

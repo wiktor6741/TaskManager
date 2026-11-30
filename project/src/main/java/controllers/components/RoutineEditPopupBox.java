@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -13,13 +13,14 @@ public class RoutineEditPopupBox extends RoutinePopupBox{
     private Runnable onSave;
     private Consumer<Routine> onDelete;
     private Routine routine;
-    private Button deleteButton, yesButton, noButton;
+    private Button deleteButton, yesButton, noButton, conflictsButton;
     private HBox confirmationHBox;
     public RoutineEditPopupBox(RoutineService service){
         super(service);
         routine = service.getCurrentViewedRoutine();
         nameTextField.setText(routine.getName());
         weekCountComboBox.setValue(routine.getWeekCount());
+        startDatePicker.setValue(routine.getStartDate());
         deleteButton = new Button("Delete");
         buttonHBox.getChildren().add(1, deleteButton);
         yesButton = new Button("Yes");
@@ -42,6 +43,7 @@ public class RoutineEditPopupBox extends RoutinePopupBox{
         try {
             routineService.editRoutineName(routine, nameTextField.getText());
             routineService.editRoutineWeekCount(routine, weekCountComboBox.getValue());
+            routineService.editRoutineStartDate(routine, startDatePicker.getValue());
             onSave.run();
         } catch (IOException e) {
             errorLabel.setVisible(true);

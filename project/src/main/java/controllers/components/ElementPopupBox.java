@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.collections.FXCollections;
 import javafx.scene.Node;
@@ -17,7 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 
-public class ElementPopupBox extends PopupBox{
+public class ElementPopupBox extends RoutineServicePopupBox{
     private TextField nameTextField;
     private ComboBox<RoutineElement> elementComboBox;
     private Button newButton, editButton, deleteButton, saveButton, cancelButton, yesButton, noButton;

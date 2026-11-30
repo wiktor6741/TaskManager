@@ -1,45 +1,33 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
-import model.RoutineElement;
-import util.ElementTimePair;
-import util.RoutineTimeSpec;
+import util.TimeSpec;
+import util.Weekday;
 
-import java.time.Duration;
-import java.util.function.Consumer;
+import java.time.LocalTime;
 
-public class RoutineBox extends VBox {
-    private ElementTimePair pair;
-    private Consumer<ElementTimePair> onClick;
-    private Label nameLabel;
-    private double computedHeight;
-    public RoutineBox(ElementTimePair pair, double computedHeight){
-        this.pair = pair;
+public abstract class CalendarBox extends VBox {
+    private final Label nameLabel;
+    private final double computedHeight;
+
+    public CalendarBox(double computedHeight, String name, TimeSpec spec) {
         this.computedHeight = computedHeight;
-        getStyleClass().add("routine-box");
         this.setAlignment(Pos.TOP_LEFT);
-        nameLabel = new Label(pair.element().getName());
-        Duration duration = Duration.between(pair.timeSpec().start(), pair.timeSpec().end());
-
+        nameLabel = new Label(name);
 
         this.getChildren().add(nameLabel);
-        Label timeLabel = new Label(pair.timeSpec().start().toString() + " - " + pair.timeSpec().end().toString());
+        Label timeLabel = new Label(spec.startTime().toString() + " - " + spec.endTime().toString());
         timeLabel.getStyleClass().add("label-small");
-        if (duration.toMinutes() >= 90) {
+        if (computedHeight >= 90) {
             this.getChildren().add(timeLabel);
         }
-        if (duration.toMinutes() < 70){
+        if (computedHeight < 70){
             Platform.runLater(() -> smallBoxAdjustments());
         }
-        setOnMouseClicked(e -> { if (onClick != null) {onClick.accept(pair); }});
-    }
-
-    public void setOnClick(Consumer<ElementTimePair> onClick){
-        this.onClick = onClick;
     }
 
     public void smallBoxAdjustments(){
@@ -66,4 +54,8 @@ public class RoutineBox extends VBox {
             }
         }
     }
+
+    abstract public LocalTime getStart();
+    abstract public LocalTime getEnd();
+    abstract public Weekday getWeekday();
 }

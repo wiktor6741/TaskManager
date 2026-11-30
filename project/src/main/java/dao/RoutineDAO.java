@@ -7,6 +7,7 @@ import util.RoutineTimeSpec;
 import util.Weekday;
 
 import java.sql.*;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -105,14 +106,14 @@ public class RoutineDAO {
     public void addRoutine(Routine routine){
         String sql = """
                 INSERT INTO routines
-                (routine_name, week_count)
-                VALUES (?, ?)""";
+                (routine_name, week_count, start_date)
+                VALUES (?, ?, ?)""";
 
 
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)){
             ps.setString(1, routine.getName());
             ps.setInt(2, routine.getWeekCount());
-
+            ps.setString(3, routine.getStartDate().toString());
             ps.executeUpdate();
 
             try (ResultSet rs = ps.getGeneratedKeys()) {
@@ -146,14 +147,16 @@ public class RoutineDAO {
                 UPDATE routines
                 SET
                     routine_name = ?,
-                    week_count = ?
+                    week_count = ?,
+                    start_date = ?
                 WHERE routine_id =?
                 """;
 
         try (PreparedStatement ps = conn.prepareStatement(sql)){
             ps.setString(1, routine.getName());
             ps.setInt(2, routine.getWeekCount());
-            ps.setInt(3, routine.getId());
+            ps.setString(3, routine.getStartDate().toString());
+            ps.setInt(4, routine.getId());
 
             ps.executeUpdate();
 
@@ -172,7 +175,8 @@ public class RoutineDAO {
                     Integer id = rs.getInt("routine_id");
                     String name = rs.getString("routine_name");
                     int weekCount = rs.getInt("week_count");
-                    Routine routine = new Routine(weekCount, name);
+                    LocalDate startDate = LocalDate.parse(rs.getString("start_date"));
+                    Routine routine = new Routine(weekCount, startDate, name);
                     routine.setId(id);
 
                     routineIdMap.put(id, routine);
@@ -217,25 +221,33 @@ public class RoutineDAO {
         return routineIdMap;
     }
 
-    public void addElementToRoutine(Routine routine, RoutineElement element, RoutineTimeSpec timeSpec){
+    public void addElementToRoutine(Routine routine, RoutineElement element, RoutineTimeSpec timeSpec) {
         String sql = """
-                INSERT INTO routine_times
-                (routine_id, routine_element_id, week_num, weekday, start_time, end_time)
-                VALUES (?, ?, ?, ?, ?, ?)""";
+            INSERT INTO routine_times
+            (routine_id, routine_element_id, week_num, weekday, start_time, end_time)
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(routine_id, week_num, weekday, start_time)
+            DO UPDATE SET routine_element_id = excluded.routine_element_id,
+                          end_time = excluded.end_time,
+                          deleted_at = NULL,
+                          created_at = strftime('%Y-%m-%dT%H:%M:00', 'now')
+            WHERE routine_times.deleted_at IS NOT NULL
+            """;
 
-        try (PreparedStatement ps = conn.prepareStatement(sql)){
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, routine.getId());
             ps.setInt(2, element.getId());
             ps.setInt(3, timeSpec.weekNum());
-            ps.setString(4, timeSpec.weekday().toString());
-            ps.setString(5, timeSpec.start().toString());
-            ps.setString(6, timeSpec.end().toString());
+            ps.setString(4, timeSpec.weekday().name());
+            ps.setString(5, timeSpec.startTime().toString());
+            ps.setString(6, timeSpec.endTime().toString());
 
-            ps.executeUpdate();
+            if (ps.executeUpdate() == 0) {
+                throw new IllegalStateException("Time slot is already occupied");
+            }
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
-
     }
 
     public void deleteElementFromRoutine(Routine routine, RoutineTimeSpec timeSpec){
@@ -248,7 +260,7 @@ public class RoutineDAO {
             ps.setInt(1, routine.getId());
             ps.setInt(2, timeSpec.weekNum());
             ps.setString(3, timeSpec.weekday().toString());
-            ps.setString(4, timeSpec.start().toString());
+            ps.setString(4, timeSpec.startTime().toString());
 
             ps.executeUpdate();
         } catch(SQLException e){

@@ -1,4 +1,4 @@
-package controllers.util;
+package controllers.components;
 
 import javafx.collections.FXCollections;
 import javafx.scene.Node;
@@ -16,7 +16,7 @@ import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ElementPairPopupBox extends PopupBox {
+public class ElementPairPopupBox extends RoutineServicePopupBox {
     private final ComboBox<Integer> startHourComboBox;
     private final ComboBox<Integer> startMinuteComboBox;
     private final ComboBox<Integer> endHourComboBox;
@@ -32,6 +32,7 @@ public class ElementPairPopupBox extends PopupBox {
     private final List<Node> infoNodes;
     private final List<Node> editNodes;
     private Runnable onDelete;
+
 
     public ElementPairPopupBox(ElementTimePair pair, RoutineService routineService, Runnable onSave){
         super(routineService);
@@ -108,13 +109,13 @@ public class ElementPairPopupBox extends PopupBox {
 
     private void setValues(){
         elementNameLabel.setText(pair.element().getName());
-        timeLabel.setText(pair.timeSpec().start().toString() + " - " + pair.timeSpec().end().toString());
+        timeLabel.setText(pair.timeSpec().startTime().toString() + " - " + pair.timeSpec().endTime().toString());
         dayLabel.setText(pair.timeSpec().weekday().toString() + " Week " + pair.timeSpec().weekNum());
         elementComboBox.setValue(pair.element());
-        startHourComboBox.setValue(pair.timeSpec().start().getHour());
-        endHourComboBox.setValue(pair.timeSpec().end().getHour());
-        startMinuteComboBox.setValue((pair.timeSpec().start().getMinute()));
-        endMinuteComboBox.setValue((pair.timeSpec().end().getMinute()));
+        startHourComboBox.setValue(pair.timeSpec().startTime().getHour());
+        endHourComboBox.setValue(pair.timeSpec().endTime().getHour());
+        startMinuteComboBox.setValue((pair.timeSpec().startTime().getMinute()));
+        endMinuteComboBox.setValue((pair.timeSpec().endTime().getMinute()));
         weekdayComboBox.setValue(pair.timeSpec().weekday());
         weekNumCombobox.setValue(pair.timeSpec().weekNum());
     }

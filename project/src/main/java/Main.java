@@ -10,6 +10,7 @@ import util.Weekday;
 import java.io.IOException;
 import java.sql.Connection;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -30,8 +31,8 @@ public class Main {
 
     public void routineSetup(){
         try {
-            Routine routine = routineService.createRoutine("Rutyna bambika", 1);
-            Routine routine1 = routineService.createRoutine("Rutyna bambika 1", 2);
+            Routine routine = routineService.createRoutine("Rutyna bambika",  1, LocalDate.now());
+            Routine routine1 = routineService.createRoutine("Rutyna bambika 1", 2, LocalDate.now());
             RoutineElement element = routineService.createRoutineElement("Element bambika");
             RoutineElement element1 = routineService.createRoutineElement("Element bambika 1");
         } catch (IOException e) {

@@ -1,12 +1,16 @@
 package controllers;
 
-import controllers.util.ImportanceIndicator;
-import controllers.util.ImportanceSelector;
+import controllers.components.ImportanceIndicator;
+import controllers.components.ImportanceSelector;
+import controllers.components.NewTaskEventPopupBox;
 import javafx.animation.PauseTransition;
+import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import mainapp.MainApp;
+import model.CalendarService;
 import util.DurationStringFormatter;
 import util.OperationMode;
-import controllers.util.TaskBox;
+import controllers.components.TaskBox;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.*;
@@ -17,6 +21,7 @@ import model.Category;
 import model.Task;
 import model.TaskService;
 import util.SortingMode;
+import util.ValidationResult;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -33,6 +38,8 @@ import static util.SortingMode.*;
 public class TaskViewController {
     @FXML
     private VBox taskVBox, taskDetailVBox, categoryMenuVBox;
+    @FXML
+    private StackPane stackPane;
     @FXML
     private HBox nameBox, categoryBox, goalTimeBox, deadlineBox, priorityBox, expectedDurationBox, taskSaveErrorHBox, taskDeleteConfirmationHBox, categorySaveErrorHBox;
     @FXML
@@ -51,7 +58,7 @@ public class TaskViewController {
     @FXML
     private Button newTaskButton, editTaskButton, saveButton, cancelButton, categorySaveButton, categoryCancelButton,
             addCategoryButton, editCategoryButton, categoryMenuButton, taskMenuButton, deleteTaskButton, taskDeleteYesButton,
-            taskDeleteNoButton, deleteCategoryButton, routineViewButton;
+            taskDeleteNoButton, deleteCategoryButton, routineViewButton, assignToCalendarButton;
 
     private ImportanceSelector importanceSelector;
 
@@ -60,6 +67,8 @@ public class TaskViewController {
     private List<Node> taskInfoNodes, taskCreateNodes, categoryInfoNodes, categoryCreateNodes;
 
     private TaskService taskService;
+
+    private CalendarService calendarService;
 
     private MainApp mainApp;
 
@@ -151,7 +160,7 @@ public class TaskViewController {
         priorityBox.getChildren().add(importanceSelector);
         priorityBox.getChildren().add(importanceIndicator);
 
-        taskInfoNodes = new ArrayList<>(List.of(importanceIndicator, newTaskButton, editTaskButton, deleteTaskButton, nameLabel, categoryLabel, goalTimeLabel, deadlineLabel,
+        taskInfoNodes = new ArrayList<>(List.of(importanceIndicator, newTaskButton, editTaskButton, deleteTaskButton, assignToCalendarButton, nameLabel, categoryLabel, goalTimeLabel, deadlineLabel,
                durationLabel));
 
         taskCreateNodes = new ArrayList<>(List.of(importanceSelector, hourSignLabel, minuteSignLabel, saveButton, cancelButton, durationHourField, durationMinuteField, nameTextField, categoryComboBox, goalMinuteBox, goalHourBox, deadlineMinuteBox, deadlineHourBox,
@@ -202,6 +211,7 @@ public class TaskViewController {
         taskMenuButton.setOnMouseClicked(_ -> toggleTaskMenu());
         categorySaveButton.setOnMouseClicked(_ -> handleCategorySaveButton());
         deleteTaskButton.setOnMouseClicked(_ -> handleDeleteTaskButton());
+        assignToCalendarButton.setOnMouseClicked(_ -> showNewTaskEventPopup());
         taskDeleteNoButton.setOnMouseClicked(_ -> {taskDeleteConfirmationHBox.setVisible(false); taskDeleteConfirmationHBox.setManaged(false);});
         taskDeleteYesButton.setOnMouseClicked(_ -> {deleteTask(); taskDeleteConfirmationHBox.setVisible(false); taskDeleteConfirmationHBox.setManaged(false);});
         deleteCategoryButton.setOnMouseClicked(_ -> handleDeleteCategoryButton());
@@ -214,8 +224,9 @@ public class TaskViewController {
         });
     }
 
-    public void init(TaskService taskManager, MainApp mainApp){
+    public void init(TaskService taskManager, CalendarService calendarService, MainApp mainApp){
         this.taskService = taskManager;
+        this.calendarService = calendarService;
         reloadTasks();
 
         for (Category c : taskManager.getCategoryList()){
@@ -463,15 +474,21 @@ public class TaskViewController {
     }
 
     private void handleSaveButton() {
-        Task task = null;
-        if (mode == TASK_CREATE) task = createTask();
-        if (mode == TASK_EDIT) task = selectedTaskBox.getTask();
+        Task edited = (mode == TASK_EDIT) ? selectedTaskBox.getTask() : null;
+        // validate a copy, so that rejected input never reaches the real task
+        Task candidate = (edited != null) ? edited.copy() : createTask();
 
-        if (task != null) {
-            feedInputDataToTask(task);
-            if (taskService.validateTask(task, mode).isValid()){
+        if (candidate != null) {
+            feedInputDataToTask(candidate);
+            ValidationResult result = taskService.validateTask(candidate, mode);
+            if (result.isValid()){
+                Task task = candidate;
                 if (mode == TASK_CREATE) taskService.addTask(task);
-                if (mode == TASK_EDIT) taskService.editTask(task);
+                if (mode == TASK_EDIT) {
+                    task = edited;
+                    feedInputDataToTask(task);
+                    taskService.editTask(task);
+                }
 
                 displayTaskInfo(task);
                 toggleInfoMode();
@@ -481,7 +498,7 @@ public class TaskViewController {
             } else{
                 taskSaveErrorHBox.setVisible(true);
                 taskSaveErrorHBox.setManaged(true);
-                taskSaveErrorMessageLabel.setText(taskService.validateTask(task, mode).message());
+                taskSaveErrorMessageLabel.setText(result.message());
             }
         }
     }
@@ -559,39 +576,29 @@ public class TaskViewController {
     }
 
 
-    private Category createCategory(){
-        String name = categoryNameTextField.getText().trim().replaceAll("\\s+", " ");
-        if (name.isEmpty()) return null;
-        return new Category(name);
-    }
-
-    private void feedInputIntoCategory(Category category){
-        String name = categoryNameTextField.getText().trim().replaceAll("\\s+", " ");
-        if (!name.isEmpty()) category.setName(name);
-    }
-
     private void handleCategorySaveButton(){
-        Category category = null;
-        if (mode == CATEGORY_CREATE) {
-            category = createCategory();
-        }
-        if (mode == CATEGORY_EDIT){
-            category = categoryMenuComboBox.getValue();
-        }
+        Category edited = (mode == CATEGORY_EDIT) ? categoryMenuComboBox.getValue() : null;
+        String name = categoryNameTextField.getText().trim().replaceAll("\\s+", " ");
+        if (name.isEmpty() && edited != null) name = edited.getName(); // blank keeps the current name
 
-        feedInputIntoCategory(category);
-        System.out.println(category.getName());
+        // validate a copy, so that a rejected name never reaches the real category
+        Category candidate = new Category(name);
+        if (edited != null) candidate.setId(edited.getId());
+        ValidationResult result = taskService.validateCategory(candidate, mode);
 
-        if (category != null && taskService.validateCategory(category, mode).isValid()){
-            if (mode == CATEGORY_CREATE) taskService.addCategory(category);
-            if (mode == CATEGORY_EDIT) taskService.editCategory(category);
+        if (result.isValid()){
+            if (mode == CATEGORY_CREATE) taskService.addCategory(candidate);
+            if (mode == CATEGORY_EDIT) {
+                edited.setName(name);
+                taskService.editCategory(edited);
+            }
             toggleCategoryInfoMode();
             reloadCategories();
             reloadTasks();
-         }else{
+        }else{
             categorySaveErrorHBox.setVisible(true);
             categorySaveErrorHBox.setManaged(true);
-            categorySaveErrorMessageLabel.setText(taskService.validateCategory(category, mode).message());
+            categorySaveErrorMessageLabel.setText(result.message());
         }
     }
 
@@ -637,8 +644,26 @@ public class TaskViewController {
     private void deleteTask(){
         if (selectedTaskBox != null) {
             taskService.deleteTask(selectedTaskBox.getTask());
+            calendarService.reload(); // deleting a task soft-deletes its events in the DB
             reloadTasks();
         }
+    }
+
+    private void showNewTaskEventPopup(){
+        if (selectedTaskBox == null){
+            return;
+        }
+        NewTaskEventPopupBox popup = new NewTaskEventPopupBox(calendarService, selectedTaskBox.getTask());
+        Pane overlay = new Pane();
+        overlay.setStyle("-fx-background-color: rgba(0, 0, 0, 0.4);");
+        overlay.setPickOnBounds(true);
+        popup.setMaxSize(400, 300);
+        stackPane.getChildren().addAll(overlay, popup);
+
+        Runnable close = () -> stackPane.getChildren().removeAll(overlay, popup);
+        overlay.setOnMouseClicked(_ -> close.run());
+        popup.setOnCancel(close);
+        popup.setOnSave(close);
     }
 
     private void handleDeleteTaskButton(){

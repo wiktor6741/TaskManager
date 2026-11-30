@@ -5,6 +5,6 @@ import model.RoutineElement;
 public record ElementTimePair(RoutineElement element, RoutineTimeSpec timeSpec) implements Comparable<ElementTimePair>{
     @Override
     public int compareTo(ElementTimePair other){
-        return this.timeSpec.start().compareTo(other.timeSpec.start());
+        return this.timeSpec.startTime().compareTo(other.timeSpec.startTime());
     }
 }

@@ -5,6 +5,7 @@ import util.*;
 
 import java.io.IOException;
 import java.sql.Connection;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 
@@ -23,7 +24,7 @@ public class RoutineService {
         currentViewedWeek = 1;
     }
 
-    public Routine createRoutine(String name, int weekCount) throws IOException {
+    public Routine createRoutine(String name, int weekCount, LocalDate startDate) throws IOException {
         for (Routine routine : routines.values()){
             if (routine.getName().equals(name)) {
                 throw new IOException("Name already exists");
@@ -37,7 +38,7 @@ public class RoutineService {
             throw new IOException("Name cannot be empty");
         }
 
-        Routine routine = new Routine(weekCount, name);
+        Routine routine = new Routine(weekCount, startDate, name);
         routineDAO.addRoutine(routine);
         routines.put(routine.getId(), routine);
         return routine;
@@ -90,6 +91,14 @@ public class RoutineService {
                 throw new IOException("Name already exists");
             }
         }
+        if (name.length() > 30){
+            throw new IOException("Name cannot be longer than 30 characters");
+        }
+
+        if (name.isEmpty()){
+            throw new IOException("Name cannot be empty");
+        }
+
         selected.setName(name);
         routineDAO.updateRoutineElement(selected);
     }
@@ -103,21 +112,42 @@ public class RoutineService {
                 throw new IOException("Name already exists");
             }
         }
-        routineDAO.updateRoutine(selected);
-        System.out.println(selected.getName());
+        if (name.length() > 30){
+            throw new IOException("Name cannot be longer than 30 characters");
+        }
+
+        if (name.isEmpty()){
+            throw new IOException("Name cannot be empty");
+        }
+
         selected.setName(name);
+        routineDAO.updateRoutine(selected);
     }
 
     public void editRoutineWeekCount(Routine selected, int weekCount){
         if (!routines.containsValue(selected)){
             throw new IllegalArgumentException("No such routine in service");
         }
+        List<RoutineTimeSpec> removedSpecs = selected.getRoutineTimes().keySet().stream()
+                .filter(spec -> spec.weekNum() > weekCount)
+                .toList();
         selected.setWeekCount(weekCount);
+        for (RoutineTimeSpec spec : removedSpecs){
+            routineDAO.deleteElementFromRoutine(selected, spec);
+        }
         if (selected == currentViewedRoutine && weekCount < currentViewedWeek){
             currentViewedWeek = weekCount;
             System.out.println("Weekcount right after update: " + currentViewedWeek);
         }
 
+        routineDAO.updateRoutine(selected);
+    }
+
+    public void editRoutineStartDate(Routine selected, LocalDate startDate){
+        if (!routines.containsValue(selected)){
+            throw new IllegalArgumentException("No such routine in service");
+        }
+        selected.setStartDate(startDate);
         routineDAO.updateRoutine(selected);
     }
 
@@ -128,8 +158,10 @@ public class RoutineService {
         int id = element.getId();
         routineElements.remove(id);
         routineDAO.deleteRoutineElement(id);
-        routines = routineDAO.getAllRoutines(routineElements);
-        currentViewedRoutine = routines.get(currentViewedRoutine.getId());
+        // the database cascades to routine_times; update the routines in place because the UI holds references to them
+        for (Routine routine : routines.values()){
+            routine.getRoutineTimes().values().removeIf(assigned -> assigned == element);
+        }
     }
 
     public List<Routine> getRoutineList(){
