@@ -1,4 +1,4 @@
-# TaskManager
+# Weekwise
 
 ## Description
 A desktop to-do app and weekly planner. Organise tasks by category, priority and deadline, build repeating routines, and plan your week in a calendar that combines routines, events and tasks.
@@ -78,9 +78,9 @@ Your data is saved locally in an SQLite database at `.mytodoapp/database.db` in 
 ## Getting Started
 
 ### Option 1: Using the Pre-built Executable (Recommended)
-1. Navigate to the **Releases** section of this repository and download the latest `TaskManager.jar`.
+1. Navigate to the **Releases** section of this repository and download the latest `Weekwise.jar`.
 2. **Running via GUI (Icon):**
-    * Double-click the `TaskManager.jar` file.
+    * Double-click the `Weekwise.jar` file.
     * **Important:** Ensure that your system's default application for opening `.jar` files is associated with **JDK 25** or newer. 
 3. **Running via Terminal:**
     * Open your terminal and verify your Java version:
@@ -89,18 +89,18 @@ Your data is saved locally in an SQLite database at `.mytodoapp/database.db` in 
       ```
     * Ensure the output shows version 25 or higher. Then run:
       ```bash
-      java -jar TaskManager.jar
+      java -jar Weekwise.jar
       ```
       
 ### Option 2: Build the binary yourself
 
 1. Clone the repository by running: 
     ```bash
-      git clone https://github.com/wiktor6741/TaskManager.git
+      git clone https://github.com/wiktor6741/Weekwise.git
     ```
 2. Navigate to project directory:
     ```bash
-      cd TaskManager/project/
+      cd Weekwise/project/
    ```
 
 3. Run the build command:
