@@ -109,6 +109,74 @@ CREATE TABLE IF NOT EXISTS event_routine_conflicts (
 )
 ;
 
+-- ============================================================
+-- Replace inline UNIQUE name constraints with partial unique
+-- indexes (unique among non-deleted rows only)
+-- ============================================================
+PRAGMA foreign_keys = OFF;
+
+-- categories
+CREATE TABLE categories_new (
+                                category_id   INTEGER PRIMARY KEY,
+                                category_name TEXT NOT NULL,
+                                description   TEXT,
+                                created_at    TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+                                updated_at    TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+                                deleted_at    TEXT
+);
+INSERT INTO categories_new (category_id, category_name, description, created_at, updated_at, deleted_at)
+SELECT category_id, category_name, description, created_at, updated_at, deleted_at FROM categories;
+DROP TABLE categories;
+ALTER TABLE categories_new RENAME TO categories;
+CREATE UNIQUE INDEX uq_categories_name_active ON categories (category_name) WHERE deleted_at IS NULL;
+
+-- routines
+CREATE TABLE routines_new (
+    routine_id   INTEGER PRIMARY KEY,
+    routine_name TEXT NOT NULL,
+    week_count   INTEGER NOT NULL,
+    start_date   TEXT NOT NULL,
+    created_at   TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+    updated_at   TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+    deleted_at   TEXT
+);
+INSERT INTO routines_new (routine_id, routine_name, week_count, start_date, created_at, updated_at, deleted_at)
+SELECT routine_id, routine_name, week_count, start_date, created_at, updated_at, deleted_at FROM routines;
+DROP TABLE routines;
+ALTER TABLE routines_new RENAME TO routines;
+CREATE UNIQUE INDEX uq_routines_name_active ON routines (routine_name) WHERE deleted_at IS NULL;
+
+-- tasks
+CREATE TABLE tasks_new (
+                           task_id           INTEGER PRIMARY KEY,
+                           category_id       INTEGER,
+                           task_name         TEXT NOT NULL,
+                           description       TEXT,
+                           expected_duration TEXT,
+                           goal_end_time     TEXT,
+                           deadline          TEXT,
+                           priority          INTEGER,
+                           created_at        TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+                           updated_at        TEXT NOT NULL DEFAULT '1970-01-01T00:00:00',
+                           deleted_at        TEXT,
+                           completed_at      TEXT,
+
+                           FOREIGN KEY (category_id) REFERENCES categories(category_id) ON DELETE SET NULL
+);
+INSERT INTO tasks_new (task_id, category_id, task_name, description, expected_duration, goal_end_time,
+                       deadline, priority, created_at, updated_at, deleted_at, completed_at)
+SELECT task_id, category_id, task_name, description, expected_duration, goal_end_time,
+       deadline, priority, created_at, updated_at, deleted_at, completed_at FROM tasks;
+DROP TABLE tasks;
+ALTER TABLE tasks_new RENAME TO tasks;
+CREATE UNIQUE INDEX uq_tasks_name_active ON tasks (task_name) WHERE deleted_at IS NULL AND completed_at IS NULL;
+
+PRAGMA foreign_keys = ON;
+PRAGMA foreign_key_check;
+
+
+
+
 CREATE TRIGGER trg_categories_updated_at
     AFTER UPDATE ON categories
 BEGIN
@@ -278,6 +346,7 @@ BEGIN
     SET deleted_at = NEW.deleted_at
     WHERE task_id = NEW.task_id AND deleted_at IS NULL;
 END;
+
 
 
 PRAGMA user_version = 1;
