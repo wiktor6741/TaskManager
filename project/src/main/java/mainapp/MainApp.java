@@ -26,7 +26,7 @@ public class MainApp extends Application {
     public void start(Stage primaryStage) throws IOException {
         this.primaryStage = primaryStage;
         scene.getStylesheets().add(getClass().getClassLoader().getResource("style2.css").toExternalForm());
-        primaryStage.setTitle("Task Manager");
+        primaryStage.setTitle("Weekwise");
         primaryStage.setScene(scene);
         loadRoutineView();
         primaryStage.show();
