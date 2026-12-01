@@ -69,7 +69,7 @@ Each choice applies only to the routine it was made in. You can change it at any
 ![Changing how conflicts are resolved](docs/images/manage-conflicts.png)
 
 ### Data storage
-Your data is saved locally in an SQLite database at `.mytodoapp/database.db` in your home directory.
+Your data is saved locally in an SQLite database at `.mytodoapp/database.db` in your home directory. Before upgrading a database from an earlier version, the app saves a copy next to it, named `database.db.backup-…`.
 
 
 ## Requirements

@@ -17,8 +17,8 @@ public final class TestDb {
     public static Connection create() {
         try {
             Connection conn = open("jdbc:sqlite::memory:");
-            runScript(conn, "schema.sql");
-            runScript(conn, "v0tov1.sql");
+            runScript(conn, "schema_v2.sql");
+            execute(conn, "PRAGMA user_version = 2");
             return conn;
         } catch (SQLException | IOException e) {
             throw new IllegalStateException(e);

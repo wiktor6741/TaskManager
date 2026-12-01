@@ -5,12 +5,14 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.sql.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class DatabaseManager {
 
     private final Connection conn;
 
-    private final int schemaVersion = 1;
+    private final int schemaVersion = 2;
 
 
     private int getSchemaVersion(Connection conn) throws SQLException {
@@ -37,11 +39,14 @@ public class DatabaseManager {
 
             conn = DriverManager.getConnection(url);
 
-            try (Statement pragma = conn.createStatement()) {
-                pragma.execute("PRAGMA foreign_keys = ON;");
+            try {
+                setForeignKeys(true);
+                System.out.println("Connection achieved");
+                setupOrMigrate(dbFile);
+            } catch (Exception e) {
+                conn.close();
+                throw e;
             }
-            System.out.println("Connection achieved");
-            setupOrMigrate();
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -59,44 +64,72 @@ public class DatabaseManager {
         }
     }
 
-    private void setupOrMigrate() throws SQLException, IOException {
-        int currentUserVersion;
+    private void setupOrMigrate(Path dbFile) throws SQLException, IOException {
+        boolean fresh = isFreshDatabase();
+        int currentUserVersion = getSchemaVersion(conn);
+        if (!fresh && currentUserVersion >= schemaVersion) {
+            return;
+        }
 
-        if (isFreshDatabase()) {
-            runScript("schema.sql");
-            currentUserVersion = 0;
+        String schema = readResource("schema_v2.sql");
+        if (fresh) {
+            inTransaction(() -> runScript(schema));
         } else {
-            currentUserVersion = getSchemaVersion(conn);
-        }
-        while (currentUserVersion < schemaVersion){
-            System.out.println("Current user version: " + currentUserVersion);
-            applyMigration(++currentUserVersion);
-        }
-    }
-
-    private void applyMigration(int goalVersion){
-        try{
-            switch (goalVersion){
-                case 1:
-                    runScript("v0tov1.sql");
-                    break;
-                default:
-                    throw new RuntimeException("No such schema version: " + goalVersion);
+            // anything older than version 2 is rebuilt, because user_version doesn't say which layout it has
+            Path backup = backUp(dbFile, currentUserVersion);
+            try {
+                inTransaction(() -> SchemaUpgrade.run(conn, schema));
+            } catch (SQLException e) {
+                throw new SQLException("Failed to upgrade the database. It was left unchanged, and there is a copy at "
+                        + backup, e);
             }
-        } catch (Exception e){
-            System.out.println(e.getMessage());
-            throw new RuntimeException("Failed to migrate to version " + goalVersion);
+            System.out.println("Database upgraded to version " + schemaVersion);
         }
-        System.out.println("Migration successful current version:" + goalVersion);
     }
 
-    private void runScript(String resourcePath) throws SQLException, IOException {
-        String sql;
+    private interface SchemaChange {
+        void run() throws SQLException;
+    }
+
+    /** Applies the change and the new schema version together, or neither. */
+    private void inTransaction(SchemaChange change) throws SQLException {
+        setForeignKeys(false); // can only be switched outside a transaction
+        conn.setAutoCommit(false);
+        try {
+            change.run();
+            setSchemaVersion(conn, schemaVersion);
+            conn.commit();
+        } catch (SQLException | RuntimeException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
+            setForeignKeys(true);
+        }
+    }
+
+    private void setForeignKeys(boolean enabled) throws SQLException {
+        try (Statement pragma = conn.createStatement()) {
+            pragma.execute("PRAGMA foreign_keys = " + (enabled ? "ON" : "OFF"));
+        }
+    }
+
+    private Path backUp(Path dbFile, int version) throws IOException {
+        String time = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS"));
+        Path backup = dbFile.resolveSibling(dbFile.getFileName() + ".backup-v" + version + "-" + time);
+        Files.copy(dbFile, backup);
+        System.out.println("Database backed up to " + backup);
+        return backup;
+    }
+
+    private String readResource(String resourcePath) throws IOException {
         try (InputStream is = getClass().getClassLoader().getResourceAsStream(resourcePath)) {
             if (is == null) throw new RuntimeException("Resource not found: " + resourcePath);
-            sql = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(is.readAllBytes(), StandardCharsets.UTF_8);
         }
+    }
 
+    private void runScript(String sql) throws SQLException {
         try (Statement stmt = conn.createStatement()) {
             stmt.executeUpdate(sql);
         }
